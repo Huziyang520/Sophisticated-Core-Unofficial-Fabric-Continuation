@@ -29,7 +29,7 @@ public class UpgradeNextTierRecipe extends ShapedRecipe implements IWrapperRecip
 	@Override
 	public ItemStack assemble(CraftingInput inv) {
 		ItemStack nextTier = super.assemble(inv);
-		getUpgrade(inv).ifPresent(upgrade -> nextTier.applyComponents(upgrade.getComponents()));
+		getUpgrade(inv).ifPresent(upgrade -> nextTier.applyComponents(upgrade.getComponentsPatch()));
 		return nextTier;
 	}
 

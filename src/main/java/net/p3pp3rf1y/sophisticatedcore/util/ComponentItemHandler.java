@@ -3,6 +3,7 @@ package net.p3pp3rf1y.sophisticatedcore.util;
 import com.google.common.base.Preconditions;
 import net.p3pp3rf1y.sophisticatedcore.platform.TransactionCallback;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SingleSlotStorage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
@@ -27,10 +28,10 @@ public abstract class ComponentItemHandler implements IItemHandlerSimpleInserter
 		Preconditions.checkArgument(size <= 256, "The max size of ItemContainerContents is 256 slots.");
 	}
 
-	// TODO: implement?
 	@Override
 	public SingleSlotStorage<ItemVariant> getSlot(int slot) {
-		return null;
+		validateSlotIndex(slot);
+		return new SlotView(slot);
 	}
 
 	@Override
@@ -64,10 +65,14 @@ public abstract class ComponentItemHandler implements IItemHandlerSimpleInserter
 		}
 	}
 
-	// TODO: implement?
 	@Override
 	public long insert(ItemVariant resource, long maxAmount, TransactionContext transaction) {
-		return 0;
+		StoragePreconditions.notBlankNotNegative(resource, maxAmount);
+		long inserted = 0;
+		for (int slot = 0; slot < size && inserted < maxAmount; slot++) {
+			inserted += insertSlot(slot, resource, maxAmount - inserted, transaction);
+		}
+		return inserted;
 	}
 
 	@Override
@@ -116,15 +121,26 @@ public abstract class ComponentItemHandler implements IItemHandlerSimpleInserter
 		}
 
 		int inserted = Math.min(insertLimit, toInsert.getCount());
-		TransactionCallback.onSuccess(ctx, () -> this.updateContents(contents, toInsert.copyWithCount(existing.getCount() + inserted), slot));
+		TransactionCallback.onSuccess(ctx, () -> {
+			ItemContainerContents currentContents = getContents();
+			ItemStack current = getStackFromContents(currentContents, slot);
+			updateContents(currentContents, current.copyWithCount(current.getCount() + inserted), slot);
+		});
 
 		return toInsert.copyWithCount(toInsert.getCount() - inserted);
 	}
 
-	// TODO: implement?
 	@Override
 	public long extract(ItemVariant resource, long maxAmount, TransactionContext transaction) {
-		return 0;
+		StoragePreconditions.notBlankNotNegative(resource, maxAmount);
+		long extracted = 0;
+		for (int slot = 0; slot < size && extracted < maxAmount; slot++) {
+			if (!ItemVariant.of(getStackInSlot(slot)).equals(resource)) {
+				continue;
+			}
+			extracted += extractSlot(slot, resource, maxAmount - extracted, transaction);
+		}
+		return extracted;
 	}
 
 	@Override
@@ -159,7 +175,11 @@ public abstract class ComponentItemHandler implements IItemHandlerSimpleInserter
 		}
 
 		int toExtract = Math.min(amount, existing.getMaxStackSize());
-		TransactionCallback.onSuccess(ctx, () -> this.updateContents(contents, existing.copyWithCount(existing.getCount() - toExtract), slot));
+		TransactionCallback.onSuccess(ctx, () -> {
+			ItemContainerContents currentContents = getContents();
+			ItemStack current = getStackFromContents(currentContents, slot);
+			updateContents(currentContents, current.copyWithCount(Math.max(0, current.getCount() - toExtract)), slot);
+		});
 
 		return existing.copyWithCount(toExtract);
 	}
@@ -236,6 +256,44 @@ public abstract class ComponentItemHandler implements IItemHandlerSimpleInserter
 	protected final void validateSlotIndex(int slot) {
 		if (slot < 0 || slot >= getSlotCount()) {
 			throw new RuntimeException("Slot " + slot + " not in valid range - [0," + getSlotCount() + ")");
+		}
+	}
+
+	private final class SlotView implements SingleSlotStorage<ItemVariant> {
+		private final int slot;
+
+		private SlotView(int slot) {
+			this.slot = slot;
+		}
+
+		@Override
+		public long insert(ItemVariant resource, long maxAmount, TransactionContext transaction) {
+			return insertSlot(slot, resource, maxAmount, transaction);
+		}
+
+		@Override
+		public long extract(ItemVariant resource, long maxAmount, TransactionContext transaction) {
+			return extractSlot(slot, resource, maxAmount, transaction);
+		}
+
+		@Override
+		public boolean isResourceBlank() {
+			return getStackInSlot(slot).isEmpty();
+		}
+
+		@Override
+		public ItemVariant getResource() {
+			return ItemVariant.of(getStackInSlot(slot));
+		}
+
+		@Override
+		public long getAmount() {
+			return getStackInSlot(slot).getCount();
+		}
+
+		@Override
+		public long getCapacity() {
+			return getSlotLimit(slot);
 		}
 	}
 }

@@ -11,6 +11,7 @@ import net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler;
 import net.p3pp3rf1y.sophisticatedcore.inventory.ItemStackKey;
 
 import java.util.*;
+import java.util.function.BiPredicate;
 import java.util.stream.Collectors;
 
 public class InventorySorter {
@@ -76,15 +77,32 @@ public class InventorySorter {
 	}
 
 	public static void sortHandler(IItemHandlerSimpleInserter handler, Comparator<? super Map.Entry<ItemStackKey, Integer>> comparator, Set<Integer> noSortSlots) {
-		Map<ItemStackKey, Integer> compactedStacks = InventoryHelper.getCompactedStacks(handler, noSortSlots, false);
+		sortHandler(handler, comparator, noSortSlots, Set.of(), (slot, stack) -> false);
+	}
+
+	public static void sortHandler(IItemHandlerSimpleInserter handler, Comparator<? super Map.Entry<ItemStackKey, Integer>> comparator, Set<Integer> noSortSlots,
+								   Set<Integer> memorizedSlots, BiPredicate<Integer, ItemStack> matchesMemorizedSlot) {
+		Set<Integer> skippedSlots = new HashSet<>(noSortSlots);
+		Set<Integer> accessibleMemorizedSlots = new HashSet<>(memorizedSlots);
+		int slots = handler.getSlotCount();
+		accessibleMemorizedSlots.removeIf(slot -> slot < 0 || slot >= slots);
+		accessibleMemorizedSlots.removeAll(skippedSlots);
+		if (handler instanceof InventoryHandler inventoryHandler) {
+			for (int slot = 0; slot < slots; slot++) {
+				if (!inventoryHandler.isSlotAccessible(slot)) {
+					skippedSlots.add(slot);
+					accessibleMemorizedSlots.remove(slot);
+				}
+			}
+		}
+		Map<ItemStackKey, Integer> compactedStacks = InventoryHelper.getCompactedStacks(handler, skippedSlots, false);
 		List<Map.Entry<ItemStackKey, Integer>> sortedList = new ArrayList<>(compactedStacks.entrySet());
 		sortedList.sort(comparator);
 
-		int slots = handler.getSlotCount();
+		sortIntoMemorizedSlots(handler, accessibleMemorizedSlots, matchesMemorizedSlot, sortedList);
+		skippedSlots.addAll(accessibleMemorizedSlots);
 
-		sortIntoNoSortSlots(handler, noSortSlots, sortedList);
-
-		sortIntoOtherSlots(handler, noSortSlots, sortedList, slots);
+		sortIntoOtherSlots(handler, skippedSlots, sortedList, slots);
 	}
 
 	private static void sortIntoOtherSlots(IItemHandlerSimpleInserter handler, Set<Integer> noSortSlots, List<Map.Entry<ItemStackKey, Integer>> sortedList, int slots) {
@@ -109,28 +127,29 @@ public class InventorySorter {
 		}
 	}
 
-	private static void sortIntoNoSortSlots(IItemHandlerSimpleInserter handler, Set<Integer> noSortSlots, List<Map.Entry<ItemStackKey, Integer>> sortedList) {
-		Iterator<Map.Entry<ItemStackKey, Integer>> it = sortedList.iterator();
-		if (!noSortSlots.isEmpty()) {
-			while (it.hasNext()) {
-				Map.Entry<ItemStackKey, Integer> entry = it.next();
-				ItemStackKey current = entry.getKey();
-				Integer count = entry.getValue();
+	private static void sortIntoMemorizedSlots(IItemHandlerSimpleInserter handler, Set<Integer> memorizedSlots, BiPredicate<Integer, ItemStack> matchesMemorizedSlot,
+											   List<Map.Entry<ItemStackKey, Integer>> sortedList) {
+		List<Integer> sortedMemorizedSlots = memorizedSlots.stream().sorted().toList();
+		for (int slot : sortedMemorizedSlots) {
+			emptySlot(handler, slot);
+		}
 
-				for (int slot : noSortSlots) {
-					ItemStack slotStack = handler.getStackInSlot(slot);
-					if (ItemStack.isSameItemSameComponents(slotStack, current.getStack())) {
-						int placedCount = placeStack(handler, current, count, slot, true);
-						count -= placedCount;
-						entry.setValue(count);
-						if (count <= 0) {
-							it.remove();
-							break;
-						}
-					}
+		Iterator<Map.Entry<ItemStackKey, Integer>> it = sortedList.iterator();
+		while (it.hasNext()) {
+			Map.Entry<ItemStackKey, Integer> entry = it.next();
+			ItemStackKey current = entry.getKey();
+			int count = entry.getValue();
+			for (int slot : sortedMemorizedSlots) {
+				if (!handler.getStackInSlot(slot).isEmpty() || !matchesMemorizedSlot.test(slot, current.getStack())) {
+					continue;
+				}
+				count -= placeStack(handler, current, count, slot, false);
+				if (count <= 0) {
+					it.remove();
+					break;
 				}
 			}
-
+			entry.setValue(count);
 		}
 	}
 

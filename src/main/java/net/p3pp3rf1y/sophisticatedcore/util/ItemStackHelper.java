@@ -1,6 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.util;
 
 import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.world.item.ItemStack;
@@ -15,11 +16,20 @@ public class ItemStackHelper {
 		if (stackA.isEmpty() && stackB.isEmpty()) {
 			return true;
 		} else if (!stackA.isEmpty() && !stackB.isEmpty()) {
-			if (stackA.getComponents().isEmpty() && !stackB.getComponents().isEmpty()) {
+			DataComponentPatch patchA = stackA.getComponentsPatch();
+			DataComponentPatch patchB = stackB.getComponentsPatch();
+			if (patchA.isEmpty() && !patchB.isEmpty()) {
 				return false;
-			} else {
-				return (stackA.getComponents().isEmpty() || areComponentsEqualIgnoreDurability(stackA.getComponents(), stackB.getComponents()));
 			}
+			if (patchA.isEmpty()) {
+				return true;
+			}
+
+			ItemStack withoutDamageA = stackA.copy();
+			ItemStack withoutDamageB = stackB.copy();
+			withoutDamageA.remove(DataComponents.DAMAGE);
+			withoutDamageB.remove(DataComponents.DAMAGE);
+			return withoutDamageA.getComponentsPatch().equals(withoutDamageB.getComponentsPatch());
 		} else {
 			return false;
 		}

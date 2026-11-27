@@ -5,7 +5,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
 /**
  * Runs a callback once the outermost transfer transaction commits.
  * <p>
- * Nested transactions defer the callback upwards, so a rolled back parent never applies it.
+ * Nested transactions defer the callback upwards; any rolled back transaction in the chain cancels it.
  */
 public final class TransactionCallback {
 	private TransactionCallback() {
@@ -17,10 +17,11 @@ public final class TransactionCallback {
 			return;
 		}
 		ctx.addCloseCallback((transaction, result) -> {
+			if (!result.wasCommitted()) {
+				return;
+			}
 			if (transaction.nestingDepth() == 0) {
-				if (result.wasCommitted()) {
-					callback.run();
-				}
+				callback.run();
 			} else {
 				onSuccess(transaction.getOpenTransaction(transaction.nestingDepth() - 1), callback);
 			}
