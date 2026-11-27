@@ -36,7 +36,7 @@ public class UpgradeClearRecipe extends CustomRecipe {
 		for (int i = 0; i < inventory.size(); i++) {
 			ItemStack stack = inventory.getItem(i);
 			if (!stack.isEmpty()) {
-				if (stack.getItem() instanceof UpgradeItemBase && !stack.getComponents().isEmpty() && !upgradePresent) {
+				if (stack.getItem() instanceof UpgradeItemBase && !stack.getComponentsPatch().isEmpty() && !upgradePresent) {
 					upgradePresent = true;
 				} else {
 					return false;

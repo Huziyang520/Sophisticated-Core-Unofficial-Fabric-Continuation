@@ -27,11 +27,9 @@ import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.TranslationHelper;
 import net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler;
 import net.p3pp3rf1y.sophisticatedcore.network.*;
 import net.p3pp3rf1y.sophisticatedcore.settings.ISlotColorCategory;
-import net.p3pp3rf1y.sophisticatedcore.settings.SettingsHandler;
 import net.p3pp3rf1y.sophisticatedcore.settings.SettingsManager;
 import net.p3pp3rf1y.sophisticatedcore.settings.main.MainSettingsCategory;
 import net.p3pp3rf1y.sophisticatedcore.settings.memory.MemorySettingsCategory;
-import net.p3pp3rf1y.sophisticatedcore.settings.nosort.NoSortSettingsCategory;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.IOverflowResponseUpgrade;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.IUpgradeItem;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.IUpgradeWrapper;
@@ -181,16 +179,6 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 		remoteUpgradeSlots.add(ItemStack.EMPTY);
 	}
 
-	protected void addNoSortSlot(Slot slot) {
-		slot.index = getInventorySlotsSize();
-		slots.add(slot);
-		lastSlots.add(ItemStack.EMPTY);
-		remoteSlots.add(net.minecraft.world.inventory.RemoteSlot.PLACEHOLDER);
-		realInventorySlots.add(slot);
-		lastRealSlots.add(ItemStack.EMPTY);
-		remoteRealSlots.add(ItemStack.EMPTY);
-	}
-
 	@Override
 	protected Slot addSlot(Slot slot) {
 		slot.index = getInventorySlotsSize();
@@ -223,7 +211,6 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 		InventoryHandler inventoryHandler = storageWrapper.getInventoryHandler();
 		int slotIndex = 0;
 
-		Set<Integer> noSortSlotIndexes = getNoSortSlotIndexes();
 		while (slotIndex < inventoryHandler.getSlotCount()) {
 			int finalSlotIndex = slotIndex;
 			StorageInventorySlot slot = new StorageInventorySlot(player.level().isClientSide(), storageWrapper, finalSlotIndex, player) {
@@ -260,11 +247,7 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 					return slotLimitOverrides.containsKey(finalSlotIndex) ? slotLimitOverrides.get(finalSlotIndex) : super.getMaxStackSize();
 				}
 			};
-			if (noSortSlotIndexes.contains(slotIndex)) {
-				addNoSortSlot(slot);
-			} else {
-				addSlot(slot);
-			}
+			addSlot(slot);
 
 			slotIndex++;
 		}
@@ -819,14 +802,6 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 		if (Boolean.FALSE.equals(SettingsManager.getSettingValue(player, category.getPlayerSettingsTagName(), category, SettingsManager.KEEP_TAB_OPEN))) {
 			storageWrapper.removeOpenTabId();
 		}
-	}
-
-	protected Set<Integer> getNoSortSlotIndexes() {
-		SettingsHandler settingsHandler = storageWrapper.getSettingsHandler();
-		Set<Integer> slotIndexesExcludedFromSort = new HashSet<>();
-		slotIndexesExcludedFromSort.addAll(settingsHandler.getTypeCategory(NoSortSettingsCategory.class).getNoSortSlots());
-		slotIndexesExcludedFromSort.addAll(settingsHandler.getTypeCategory(MemorySettingsCategory.class).getSlotIndexes());
-		return slotIndexesExcludedFromSort;
 	}
 
 	@Override
@@ -1509,7 +1484,6 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 		if (lastSettingsNbt == null || !lastSettingsNbt.equals(storageWrapper.getSettingsHandler().getNbt())) {
 			lastSettingsNbt = storageWrapper.getSettingsHandler().getNbt().copy();
 			sendStorageSettingsToClient();
-			refreshInventorySlotsIfNeeded();
 		}
 
 		initialBroadcast = false;
@@ -1543,25 +1517,6 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 					synchronizer.sendSlotChange(this, slotIndex + slotIndexOffset, stackCopy);
 				}
 			}
-		}
-	}
-
-	protected void refreshInventorySlotsIfNeeded() {
-		Set<Integer> noSortSlotIndexes = getNoSortSlotIndexes();
-		boolean needRefresh = false;
-		if (getInventorySlotsSize() != slots.size() - upgradeSlots.size()) {
-			needRefresh = true;
-		} else {
-			for (Slot slot : realInventorySlots) {
-				if (!slots.contains(slot) && !noSortSlotIndexes.contains(slot.index)) {
-					needRefresh = true;
-					break;
-				}
-			}
-		}
-
-		if (needRefresh) {
-			refreshAllSlots();
 		}
 	}
 
@@ -1630,23 +1585,6 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 
 		this.infiniteSlots.clear();
 		this.infiniteSlots.addAll(infiniteSlots);
-
-		Set<Integer> noSort = getNoSortSlotIndexes();
-		noSort.addAll(infiniteSlots);
-
-		List<Slot> slotsToMakeIntoNoSort = new ArrayList<>();
-		List<Slot> slotsToMakeSortable = new ArrayList<>();
-		for (int i = 0; i < getNumberOfStorageInventorySlots(); i++) {
-			Slot slot = realInventorySlots.get(i);
-			if (noSort.contains(slot.index) && slots.contains(slot)) {
-				slotsToMakeIntoNoSort.add(slot);
-			} else if (!noSort.contains(slot.index) && !slots.contains(slot)) {
-				slotsToMakeSortable.add(slot);
-			}
-		}
-
-		slotsToMakeIntoNoSort.forEach(slots::remove);
-		slots.addAll(slotsToMakeSortable);
 
 		this.slotFilterItems.clear();
 		slotFilterItems.forEach((slot, item) -> this.slotFilterItems.put(slot, new ItemStack(item)));
