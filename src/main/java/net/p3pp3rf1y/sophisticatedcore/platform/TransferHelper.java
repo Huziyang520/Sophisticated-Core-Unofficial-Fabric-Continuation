@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedcore.platform;
 
+import com.mojang.logging.LogUtils;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
@@ -17,13 +18,17 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BucketPickup;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import org.jetbrains.annotations.NotNull;
+import org.slf4j.Logger;
 
 /**
  * Small helpers around transfer storages that the mod's fluid and item code keeps needing.
  */
 public final class TransferHelper {
+	private static final Logger LOGGER = LogUtils.getLogger();
+
 	private TransferHelper() {
 	}
 
@@ -59,13 +64,31 @@ public final class TransferHelper {
 			if (resource.isBlank() || maxAmount < FluidConstants.BUCKET) {
 				return 0;
 			}
-			FluidState fluidState = level.getFluidState(blockPos);
-			if (fluidState.isEmpty() || resource.getFluid() != fluidState.getType()) {
+			BlockState state = level.getBlockState(blockPos);
+			FluidState fluidState = state.getFluidState();
+			// Only source fluid can actually be picked up; flowing fluid would count as extracted
+			// while the world keeps it, which turns the pump into a free fluid source.
+			if (!fluidState.isSource() || resource.getFluid() != fluidState.getType()) {
 				return 0;
 			}
-			TransactionCallback.onSuccess(transaction,
-					() -> bucketPickupHandler.pickupBlock(null, level, blockPos, level.getBlockState(blockPos)));
+			TransactionCallback.onSuccess(transaction, () -> pickUpExtractedFluid(state, fluidState));
 			return FluidConstants.BUCKET;
+		}
+
+		// The world can change between extraction and commit, and an exception escaping a close
+		// callback is rethrown out of the server tick, so re-validate and never let one through.
+		private void pickUpExtractedFluid(BlockState extractedState, FluidState extractedFluid) {
+			try {
+				BlockState state = level.getBlockState(blockPos);
+				FluidState fluidState = state.getFluidState();
+				if (state.getBlock() != extractedState.getBlock() || !fluidState.isSource()
+						|| fluidState.getType() != extractedFluid.getType()) {
+					return;
+				}
+				bucketPickupHandler.pickupBlock(null, level, blockPos, state);
+			} catch (RuntimeException e) {
+				LOGGER.warn("Could not pick up {} at {}", extractedFluid.getType(), blockPos, e);
+			}
 		}
 
 		@Override
@@ -75,12 +98,13 @@ public final class TransferHelper {
 
 		@Override
 		public FluidVariant getResource() {
-			return FluidVariant.of(level.getFluidState(blockPos).getType());
+			FluidState fluidState = level.getFluidState(blockPos);
+			return fluidState.isSource() ? FluidVariant.of(fluidState.getType()) : FluidVariant.blank();
 		}
 
 		@Override
 		public long getAmount() {
-			return level.getFluidState(blockPos).isEmpty() ? 0 : FluidConstants.BUCKET;
+			return isResourceBlank() ? 0 : FluidConstants.BUCKET;
 		}
 
 		@Override
