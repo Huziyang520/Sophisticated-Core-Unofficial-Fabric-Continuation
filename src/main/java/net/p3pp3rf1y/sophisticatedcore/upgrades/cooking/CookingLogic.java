@@ -45,7 +45,7 @@ public class CookingLogic<T extends AbstractCookingRecipe> {
 	private long remainingBurnTime = 0;
 
 	public CookingLogic(ItemStack upgrade, Consumer<ItemStack> saveHandler, CookingUpgradeConfig cookingUpgradeConfig, RecipeType<T> recipeType, float burnTimeModifier) {
-		this(upgrade, saveHandler, s -> getBurnTime(s, burnTimeModifier) > 0, s -> RecipeHelper.getCookingRecipe(s, recipeType).isPresent(), cookingUpgradeConfig, recipeType, burnTimeModifier);
+		this(upgrade, saveHandler, FuelHelper::isFuel, s -> RecipeHelper.isCookingInput(recipeType, s), cookingUpgradeConfig, recipeType, burnTimeModifier);
 	}
 
 	public CookingLogic(ItemStack upgrade, Consumer<ItemStack> saveHandler, Predicate<ItemStack> isFuel, Predicate<ItemStack> isInput, CookingUpgradeConfig cookingUpgradeConfig, RecipeType<T> recipeType, float burnTimeModifier) {
@@ -213,19 +213,16 @@ public class CookingLogic<T extends AbstractCookingRecipe> {
 	private void updateFuel(Level level, T cookingRecipe) {
 		ItemStack fuel = getFuel();
 		if (!isBurning(level) && canSmelt(cookingRecipe, level)) {
-			if (getBurnTime(fuel, burnTimeModifier) <= 0) {
+			if (getBurnTime(fuel, burnTimeModifier, level) <= 0) {
 				return;
 			}
-			setBurnTime(level, (int) (getBurnTime(fuel, burnTimeModifier) * fuelEfficiencyMultiplier / cookingSpeedMultiplier));
+			setBurnTime(level, (int) (getBurnTime(fuel, burnTimeModifier, level) * fuelEfficiencyMultiplier / cookingSpeedMultiplier));
 			if (isBurning(level)) {
 				if (fuel.getItem().getCraftingRemainder() != null) {
 					setFuelWithoutValidation(fuel.getCraftingRemainder().create());
 				} else if (!fuel.isEmpty()) {
 					fuel.shrink(1);
 					setFuel(fuel);
-					if (fuel.isEmpty()) {
-						setFuel(fuel.getCraftingRemainder().create());
-					}
 				}
 			}
 		}
@@ -257,8 +254,8 @@ public class CookingLogic<T extends AbstractCookingRecipe> {
 		}
 	}
 
-	private static int getBurnTime(ItemStack fuel, float burnTimeModifier) {
-		return (int) (FuelHelper.getBurnTime(fuel) * burnTimeModifier);
+	private static int getBurnTime(ItemStack fuel, float burnTimeModifier, Level level) {
+		return (int) (FuelHelper.getBurnTime(fuel, level) * burnTimeModifier);
 	}
 
 	public ItemStack getCookOutput() {
