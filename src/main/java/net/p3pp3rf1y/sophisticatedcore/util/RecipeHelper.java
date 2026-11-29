@@ -283,6 +283,38 @@ public class RecipeHelper {
 		return getLevel().flatMap(w -> safeGetRecipeFor(recipeType, new SingleRecipeInput(stack), w, null));
 	}
 
+	/**
+	 * Client-safe "can this stack be cooked" check: the synced recipe property sets list the inputs of
+	 * every cooking recipe, so both sides answer the same without a recipe manager.
+	 */
+	public static boolean isCookingInput(RecipeType<?> recipeType, ItemStack stack) {
+		if (stack.isEmpty()) {
+			return false;
+		}
+		ResourceKey<RecipePropertySet> propertySetKey = cookingInputSet(recipeType);
+		if (propertySetKey == null) {
+			return false;
+		}
+		return getLevel().map(level -> level.recipeAccess().propertySet(propertySetKey).test(stack)).orElse(false);
+	}
+
+	@Nullable
+	private static ResourceKey<RecipePropertySet> cookingInputSet(RecipeType<?> recipeType) {
+		if (recipeType == RecipeType.SMELTING) {
+			return RecipePropertySet.FURNACE_INPUT;
+		}
+		if (recipeType == RecipeType.SMOKING) {
+			return RecipePropertySet.SMOKER_INPUT;
+		}
+		if (recipeType == RecipeType.BLASTING) {
+			return RecipePropertySet.BLAST_FURNACE_INPUT;
+		}
+		if (recipeType == RecipeType.CAMPFIRE_COOKING) {
+			return RecipePropertySet.CAMPFIRE_INPUT;
+		}
+		return null;
+	}
+
 	public static Set<CompactingShape> getItemCompactingShapes(ItemStack stack) {
 		if (!hasRecipeManager()) {
 			return Collections.emptySet();
