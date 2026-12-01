@@ -125,6 +125,7 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 		super.init();
 		leftPos = (width - guiWidth) / 2;
 		topPos = (height - guiHeight) / 2;
+		net.p3pp3rf1y.sophisticatedcore.compat.trashslot.TrashSlotCompat.clampToScreen(this, guiHeight);
 		updateInventoryScrollPanel();
 		settingsTabControl = initializeTabControl();
 		templatePersistanceControl = initializeTemplatePersistanceControl();
@@ -299,6 +300,16 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 
 	private void renderSlotOverlay(GuiGraphicsExtractor guiGraphics, int xPos, int yPos, int height, int slotColor) {
 		guiGraphics.fillGradient(xPos, yPos, xPos + 16, yPos + height, slotColor, slotColor);
+	}
+
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		GuiEventListener focused = getFocused();
+		if (focused != null && !focused.isMouseOver(event.x(), event.y())
+				&& focused instanceof net.p3pp3rf1y.sophisticatedcore.client.gui.controls.WidgetBase widgetBase) {
+			widgetBase.setFocused(false);
+		}
+		return super.mouseClicked(event, doubleClick);
 	}
 
 	@Override

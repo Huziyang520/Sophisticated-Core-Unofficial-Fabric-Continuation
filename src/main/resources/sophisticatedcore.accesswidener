@@ -69,3 +69,6 @@ accessible field net/minecraft/world/entity/player/Inventory items Lnet/minecraf
 mutable field net/minecraft/world/entity/player/Inventory items Lnet/minecraft/core/NonNullList;
 accessible field net/minecraft/world/entity/player/Inventory selected I
 mutable field net/minecraft/world/entity/player/Inventory selected I
+
+accessible field net/minecraft/client/renderer/item/ItemStackRenderState activeLayerCount I
+accessible field net/minecraft/client/renderer/item/ItemStackRenderState layers [Lnet/minecraft/client/renderer/item/ItemStackRenderState$LayerRenderState;

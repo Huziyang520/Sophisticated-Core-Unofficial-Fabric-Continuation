@@ -228,6 +228,7 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		super.init();
 		leftPos = (width - guiWidth) / 2;
 		topPos = (height - guiHeight) / 2;
+		net.p3pp3rf1y.sophisticatedcore.compat.trashslot.TrashSlotCompat.clampToScreen(this, guiHeight);
 		updateInventoryScrollPanel();
 		craftingUIPart.setStorageScreen(this);
 		initUpgradeSettingsControl();

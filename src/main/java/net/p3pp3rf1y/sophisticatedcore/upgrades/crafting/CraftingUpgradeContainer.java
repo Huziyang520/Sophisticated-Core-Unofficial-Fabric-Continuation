@@ -114,6 +114,9 @@ public class CraftingUpgradeContainer extends UpgradeContainerBase<CraftingUpgra
 				if (!remainingStack.isEmpty()) {
 					player.drop(remainingStack, false, net.minecraft.util.Prediction.SERVER_ONLY);
 				}
+				if (player.containerMenu instanceof net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase menu) {
+					menu.forceSyncSlot(craftingResultSlot);
+				}
 			}
 
 			private void logErrorAndDropRemainingItems(int remaininItemsIndex, List<ItemStack> remainingItems) {
@@ -271,6 +274,9 @@ public class CraftingUpgradeContainer extends UpgradeContainerBase<CraftingUpgra
 			ItemStack result = matchedCraftingResults.get(resultIndex).copy();
 			craftingResultSlot.set(result);
 			craftResult.setRecipeUsed(serverPlayer, lastRecipe);
+			if (player.containerMenu instanceof net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase menu) {
+				menu.forceSyncSlot(craftingResultSlot);
+			}
 		} else {
 			selectedCraftingResultIndex = resultIndex;
 			sendDataToServer(() -> NBTHelper.putInt(new CompoundTag(), DATA_SELECT_RESULT, resultIndex));
