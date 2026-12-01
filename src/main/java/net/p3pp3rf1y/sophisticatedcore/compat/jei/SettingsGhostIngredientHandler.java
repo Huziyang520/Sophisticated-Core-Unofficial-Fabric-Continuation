@@ -21,9 +21,6 @@ public class SettingsGhostIngredientHandler<S extends SettingsScreen> implements
 			return targets;
 		}
 
-		gui.startMouseDragHandledByOther();
-		targetedScreen = gui;
-
 		gui.getSettingsTabControl().getOpenTab().ifPresent(tab -> {
 			if (tab instanceof MemorySettingsTab) {
 				ingredient.getItemStack().ifPresent(ghostStack ->
@@ -45,11 +42,19 @@ public class SettingsGhostIngredientHandler<S extends SettingsScreen> implements
 				);
 			}
 		});
+
+		if (!targets.isEmpty()) {
+			gui.startMouseDragHandledByOther();
+			targetedScreen = gui;
+		}
 		return targets;
 	}
 
 	@Override
 	public void onComplete() {
-		targetedScreen.stopMouseDragHandledByOther();
+		if (targetedScreen != null) {
+			targetedScreen.stopMouseDragHandledByOther();
+			targetedScreen = null;
+		}
 	}
 }

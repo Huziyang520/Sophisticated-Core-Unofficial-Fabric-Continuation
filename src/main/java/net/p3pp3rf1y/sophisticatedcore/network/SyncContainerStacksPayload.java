@@ -10,6 +10,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.p3pp3rf1y.sophisticatedcore.SophisticatedCore;
+import net.p3pp3rf1y.sophisticatedcore.common.gui.SettingsContainerMenu;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase;
 
 import java.util.List;
@@ -36,7 +37,8 @@ public record SyncContainerStacksPayload(int windowId, int stateId, List<ItemSta
 	@Environment(EnvType.CLIENT)
 	public static void handlePayload(SyncContainerStacksPayload payload, ClientPlayNetworking.Context context) {
 		Player player = context.player();
-		if (!(player.containerMenu instanceof StorageContainerMenuBase) || player.containerMenu.containerId != payload.windowId) {
+		if (!(player.containerMenu instanceof StorageContainerMenuBase || player.containerMenu instanceof SettingsContainerMenu)
+				|| player.containerMenu.containerId != payload.windowId) {
 			return;
 		}
 		player.containerMenu.initializeContents(payload.stateId, payload.itemStacks, payload.carriedStack);

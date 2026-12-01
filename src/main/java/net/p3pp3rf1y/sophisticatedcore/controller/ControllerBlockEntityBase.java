@@ -806,6 +806,12 @@ public abstract class ControllerBlockEntityBase extends BlockEntity implements I
 		detachFromStoragesAndUnlinkBlocks();
 	}
 
+	@Override
+	public void preRemoveSideEffects(net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+		detachFromStoragesAndUnlinkBlocks();
+		super.preRemoveSideEffects(pos, state);
+	}
+
 	public void detachFromStoragesAndUnlinkBlocks() {
 		storagePositions.forEach(pos -> WorldHelper.getLoadedBlockEntity(level, pos, IControllableStorage.class).ifPresent(IControllableStorage::unregisterController));
 		connectingBlocks.forEach(pos -> WorldHelper.getLoadedBlockEntity(level, pos, IControllableStorage.class).ifPresent(IControllableStorage::unregisterController));
@@ -849,7 +855,9 @@ public abstract class ControllerBlockEntityBase extends BlockEntity implements I
 
 	@Override
 	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-		return saveData(super.getUpdateTag(registries));
+		CompoundTag tag = super.getUpdateTag(registries);
+		tag.put("data", saveData(new CompoundTag()));
+		return tag;
 	}
 
 	@Nullable

@@ -67,6 +67,7 @@ public abstract class SettingsContainerMenu<S extends IStorageWrapper> extends A
 	private final Set<Integer> inaccessibleSlots = new HashSet<>();
 	private final Map<Integer, ItemStack> slotFilterItems = new HashMap<>();
 	private final Map<Integer, Pair<Identifier, Identifier>> emptySlotIcons = new HashMap<>();
+	private ItemStack lastSyncedCarriedStack = ItemStack.EMPTY;
 
 	protected SettingsContainerMenu(MenuType<?> menuType, int windowId, Player player, S storageWrapper) {
 		super(menuType, windowId);
@@ -134,6 +135,18 @@ public abstract class SettingsContainerMenu<S extends IStorageWrapper> extends A
 		if (inventorySlotStackChanged) {
 			inventorySlotStackChanged = false;
 			sendAdditionalSlotInfo();
+		}
+
+		syncCarriedStackToRemote();
+	}
+
+	private void syncCarriedStackToRemote() {
+		ItemStack carried = getCarried();
+		if (!ItemStack.matches(lastSyncedCarriedStack, carried)) {
+			lastSyncedCarriedStack = carried.copy();
+			if (synchronizer != null) {
+				synchronizer.sendCarriedChange(this, carried.copy());
+			}
 		}
 	}
 

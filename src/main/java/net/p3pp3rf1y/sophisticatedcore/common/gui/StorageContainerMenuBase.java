@@ -83,6 +83,7 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 	private boolean slotsChangedSinceStartOfClick = false;
 	private boolean tryingToMergeUpgrade = false;
 	private boolean initialBroadcast = true;
+	private ItemStack lastSyncedCarriedStack = ItemStack.EMPTY;
 
 	protected StorageContainerMenuBase(MenuType<?> menuType, int containerId, Player player, S storageWrapper, IStorageWrapper parentStorageWrapper, int storageItemSlotIndex, boolean shouldLockStorageItemSlot) {
 		super(menuType, containerId);
@@ -1472,7 +1473,7 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 		// 26.3 writes click predictions into vanilla remoteSlots; only super compares them to real slots.
 		super.broadcastChanges();
 
-		synchronizeCarriedToRemote();
+		syncCarriedStackToRemote();
 		broadcastChangesIn(lastUpgradeSlots, remoteUpgradeSlots, upgradeSlots, getFirstUpgradeSlot());
 		broadcastChangesIn(lastRealSlots, remoteRealSlots, realInventorySlots, 0);
 
@@ -1492,6 +1493,16 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 
 	public Optional<ItemStack> getVisibleStorageItem() {
 		return storageItemSlotNumber != -1 ? Optional.of(getSlot(storageItemSlotNumber).getItem()) : Optional.empty();
+	}
+
+	private void syncCarriedStackToRemote() {
+		ItemStack carried = getCarried();
+		if (!ItemStack.matches(lastSyncedCarriedStack, carried)) {
+			lastSyncedCarriedStack = carried.copy();
+			if (synchronizer != null) {
+				synchronizer.sendCarriedChange(this, carried.copy());
+			}
+		}
 	}
 
 	private void broadcastChangesIn(NonNullList<ItemStack> lastSlotsCollection, NonNullList<ItemStack> remoteSlotsCollection, List<Slot> slotsCollection, int slotIndexOffset) {
@@ -1551,18 +1562,27 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 	}
 
 	private void removeUpgradeSettingsSlots() {
-		List<Integer> slotNumbersToRemove = new ArrayList<>();
+		List<Integer> upgradeSlotNumbersToRemove = new ArrayList<>();
+		List<Integer> absoluteSlotNumbersToRemove = new ArrayList<>();
 		for (UpgradeContainerBase<?, ?> container : upgradeContainers.values()) {
 			container.getSlots().forEach(slot -> {
-				int upgradeSlotIndex = slot.index - getInventorySlotsSize();
-				slotNumbersToRemove.add(upgradeSlotIndex);
+				upgradeSlotNumbersToRemove.add(slot.index - getInventorySlotsSize());
+				absoluteSlotNumbersToRemove.add(slot.index);
 				upgradeSlots.remove(slot);
 			});
 		}
-		slotNumbersToRemove.sort(IntComparators.OPPOSITE_COMPARATOR);
-		for (int slotNumber : slotNumbersToRemove) {
+		upgradeSlotNumbersToRemove.sort(IntComparators.OPPOSITE_COMPARATOR);
+		for (int slotNumber : upgradeSlotNumbersToRemove) {
 			lastUpgradeSlots.remove(slotNumber);
 			remoteUpgradeSlots.remove(slotNumber);
+		}
+		absoluteSlotNumbersToRemove.sort(IntComparators.OPPOSITE_COMPARATOR);
+		for (int slotNumber : absoluteSlotNumbersToRemove) {
+			if (slotNumber >= 0 && slotNumber < slots.size()) {
+				slots.remove(slotNumber);
+				lastSlots.remove(slotNumber);
+				remoteSlots.remove(slotNumber);
+			}
 		}
 	}
 

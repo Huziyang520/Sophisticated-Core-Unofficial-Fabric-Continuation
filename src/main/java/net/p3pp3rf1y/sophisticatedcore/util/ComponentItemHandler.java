@@ -174,7 +174,7 @@ public abstract class ComponentItemHandler implements IItemHandlerSimpleInserter
 			return ItemStack.EMPTY;
 		}
 
-		int toExtract = Math.min(amount, existing.getMaxStackSize());
+		int toExtract = Math.min(amount, existing.getCount());
 		TransactionCallback.onSuccess(ctx, () -> {
 			ItemContainerContents currentContents = getContents();
 			ItemStack current = getStackFromContents(currentContents, slot);

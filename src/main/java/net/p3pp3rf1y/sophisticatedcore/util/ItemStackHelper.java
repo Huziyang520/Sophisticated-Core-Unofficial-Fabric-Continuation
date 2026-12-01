@@ -15,24 +15,15 @@ public class ItemStackHelper {
 	public static boolean areItemStackComponentsEqualIgnoreDurability(ItemStack stackA, ItemStack stackB) {
 		if (stackA.isEmpty() && stackB.isEmpty()) {
 			return true;
-		} else if (!stackA.isEmpty() && !stackB.isEmpty()) {
-			DataComponentPatch patchA = stackA.getComponentsPatch();
-			DataComponentPatch patchB = stackB.getComponentsPatch();
-			if (patchA.isEmpty() && !patchB.isEmpty()) {
-				return false;
-			}
-			if (patchA.isEmpty()) {
-				return true;
-			}
-
-			ItemStack withoutDamageA = stackA.copy();
-			ItemStack withoutDamageB = stackB.copy();
-			withoutDamageA.remove(DataComponents.DAMAGE);
-			withoutDamageB.remove(DataComponents.DAMAGE);
-			return withoutDamageA.getComponentsPatch().equals(withoutDamageB.getComponentsPatch());
-		} else {
+		} else if (stackA.isEmpty() || stackB.isEmpty()) {
 			return false;
 		}
+
+		ItemStack withoutDamageA = stackA.copy();
+		ItemStack withoutDamageB = stackB.copy();
+		withoutDamageA.remove(DataComponents.DAMAGE);
+		withoutDamageB.remove(DataComponents.DAMAGE);
+		return withoutDamageA.getComponentsPatch().equals(withoutDamageB.getComponentsPatch());
 	}
 
 	public static boolean areComponentsEqualIgnoreDurability(DataComponentMap componentsA, @Nullable DataComponentMap componentsB) {
