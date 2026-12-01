@@ -163,7 +163,13 @@ public class CraftingUpgradeContainer extends UpgradeContainerBase<CraftingUpgra
 				itemstack = lastRecipe.value().assemble(inventory.asCraftInput());
 			} else {
 				List<RecipeHolder<CraftingRecipe>> recipes = RecipeHelper.safeGetRecipesFor(RecipeType.CRAFTING, inventory.asCraftInput(), level);
-				if (!recipes.isEmpty()) {
+				if (recipes.isEmpty()) {
+					// The grid no longer has a matching recipe - clear the picker so stale results can't be taken.
+					matchedCraftingRecipes = new ArrayList<>();
+					matchedCraftingResults.clear();
+					selectedCraftingResultIndex = 0;
+					lastRecipe = null;
+				} else {
 					matchedCraftingRecipes = recipes;
 					matchedCraftingResults.clear();
 					selectedCraftingResultIndex = 0;
@@ -174,6 +180,7 @@ public class CraftingUpgradeContainer extends UpgradeContainerBase<CraftingUpgra
 						matchedCraftingResults.add(itemstack.copy());
 					} else {
 						lastRecipe = null;
+						matchedCraftingRecipes = new ArrayList<>();
 					}
 					for (int i = 1; i < matchedCraftingRecipes.size(); i++) {
 						matchedCraftingResults.add(matchedCraftingRecipes.get(i).value().assemble(inventory.asCraftInput()));
@@ -250,11 +257,19 @@ public class CraftingUpgradeContainer extends UpgradeContainerBase<CraftingUpgra
 			return;
 		}
 		if (player instanceof ServerPlayer serverPlayer) {
+			if (matchedCraftingRecipes.size() != matchedCraftingResults.size()) {
+				updateCraftingResult(player.level(), player, craftMatrix, craftResult, craftingResultSlot);
+				return;
+			}
+			RecipeHolder<CraftingRecipe> recipe = matchedCraftingRecipes.get(resultIndex);
+			if (!recipe.value().matches(craftMatrix.asCraftInput(), player.level())) {
+				updateCraftingResult(player.level(), player, craftMatrix, craftResult, craftingResultSlot);
+				return;
+			}
 			selectedCraftingResultIndex = resultIndex;
-			lastRecipe = matchedCraftingRecipes.get(resultIndex);
+			lastRecipe = recipe;
 			ItemStack result = matchedCraftingResults.get(resultIndex).copy();
 			craftingResultSlot.set(result);
-			//noinspection DataFlowIssue - lastRecipe can't be null here as there's always a recipe in list for the result
 			craftResult.setRecipeUsed(serverPlayer, lastRecipe);
 		} else {
 			selectedCraftingResultIndex = resultIndex;

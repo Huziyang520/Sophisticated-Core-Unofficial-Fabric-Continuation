@@ -117,7 +117,7 @@ public class XpPumpUpgradeWrapper extends UpgradeWrapperBase<XpPumpUpgradeWrappe
 		}
 		long xpToGive = XpHelper.liquidToExperiencePoints(drained.getAmount());
 		if (xpToGive > 0) {
-			player.giveExperiencePoints((int) Math.min(xpToGive, Integer.MAX_VALUE));
+			giveExperiencePoints(player, xpToGive);
 		}
 	}
 
@@ -137,7 +137,15 @@ public class XpPumpUpgradeWrapper extends UpgradeWrapperBase<XpPumpUpgradeWrappe
 		}
 		long xpToTake = XpHelper.liquidToExperiencePoints(filled);
 		if (xpToTake > 0) {
-			player.giveExperiencePoints((int) -Math.min(xpToTake, Integer.MAX_VALUE));
+			giveExperiencePoints(player, -xpToTake);
+		}
+	}
+
+	private static void giveExperiencePoints(Player player, long points) {
+		while (points != 0) {
+			int chunk = (int) Math.max(Integer.MIN_VALUE, Math.min(points, Integer.MAX_VALUE));
+			player.giveExperiencePoints(chunk);
+			points -= chunk;
 		}
 	}
 

@@ -32,6 +32,16 @@ public class Capabilities {
 		static {
 			// The container vehicles expose a vanilla Container, so the wrapper is built from that.
 			registerContainerEntity(EntityTypes.OAK_CHEST_BOAT);
+			registerContainerEntity(EntityTypes.SPRUCE_CHEST_BOAT);
+			registerContainerEntity(EntityTypes.BIRCH_CHEST_BOAT);
+			registerContainerEntity(EntityTypes.JUNGLE_CHEST_BOAT);
+			registerContainerEntity(EntityTypes.ACACIA_CHEST_BOAT);
+			registerContainerEntity(EntityTypes.DARK_OAK_CHEST_BOAT);
+			registerContainerEntity(EntityTypes.MANGROVE_CHEST_BOAT);
+			registerContainerEntity(EntityTypes.CHERRY_CHEST_BOAT);
+			registerContainerEntity(EntityTypes.PALE_OAK_CHEST_BOAT);
+			registerContainerEntity(EntityTypes.POPLAR_CHEST_BOAT);
+			registerContainerEntity(EntityTypes.BAMBOO_CHEST_RAFT);
 			registerContainerEntity(EntityTypes.CHEST_MINECART);
 			registerContainerEntity(EntityTypes.HOPPER_MINECART);
 

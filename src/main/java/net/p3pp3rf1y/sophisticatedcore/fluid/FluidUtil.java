@@ -17,7 +17,10 @@ import net.fabricmc.fabric.impl.transfer.DebugMessages;
 import net.minecraft.CrashReport;
 import net.minecraft.ReportedException;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -119,6 +122,16 @@ public class FluidUtil {
         level.gameEvent(player, GameEvent.FLUID_PLACE, pos);
     }
 
+    /**
+     * Plays a sound for the acting player only, mirroring the removed Player.playNotifySound.
+     */
+    public static void playNotifySound(@Nullable Player player, SoundEvent sound, SoundSource source, float volume, float pitch) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            serverPlayer.connection.send(new ClientboundSoundPacket(Holder.direct(sound), source, serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(),
+                    volume, pitch, serverPlayer.level().getRandom().nextLong()));
+        }
+    }
+
     // region Copied from fabric transfer api, modified to mimic forge behaviour and add fill parameter
     /**
      * Try to make the item in a player hand "interact" with a fluid storage.
@@ -185,7 +198,7 @@ public class FluidUtil {
                     }
 
                     if (player != null) {
-						player.playSound(sound, 1, 1);
+						playNotifySound(player, sound, SoundSource.BLOCKS, 1, 1);
 					}
 
                     return true;
@@ -207,7 +220,7 @@ public class FluidUtil {
 		}
 
 		try (Transaction ctx = Transaction.openOuter()) {
-			boolean success = moveWithSound(fluidSource, containerFluidHandler, maxAmount, player, true, container.getItem(), ctx);
+			boolean success = moveWithSound(fluidSource, containerFluidHandler, maxAmount, doFill ? player : null, true, container.getItem(), ctx);
 			if (success) {
 				if (doFill) {
 					ctx.commit();
@@ -229,7 +242,7 @@ public class FluidUtil {
 		}
 
 		try (Transaction ctx = Transaction.openOuter()) {
-			boolean success = moveWithSound(containerFluidHandler, fluidDestination, maxAmount, player, false, container.getItem(), ctx);
+			boolean success = moveWithSound(containerFluidHandler, fluidDestination, maxAmount, doDrain ? player : null, false, container.getItem(), ctx);
 			if (success) {
 				if (doDrain) {
 					ctx.commit();

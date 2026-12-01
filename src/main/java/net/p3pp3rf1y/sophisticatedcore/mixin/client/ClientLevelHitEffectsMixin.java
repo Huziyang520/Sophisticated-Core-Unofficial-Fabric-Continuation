@@ -28,6 +28,11 @@ public class ClientLevelHitEffectsMixin {
 	@Final
 	private Minecraft minecraft;
 
+	@Shadow
+	private void playBreakingSound(BlockPos pos, BlockState state) {
+		throw new UnsupportedOperationException();
+	}
+
 	@Inject(method = "addBreakingBlockEffects", at = @At("HEAD"), cancellable = true)
 	private void sophisticatedcore$addHitEffects(BlockPos pos, Direction face, boolean isDestroying, CallbackInfo ci) {
 		if (!isDestroying) {
@@ -38,6 +43,7 @@ public class ClientLevelHitEffectsMixin {
 				? minecraft.hitResult
 				: new BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), face, pos, false);
 		if (state.sophisticatedCore_addHitEffects((ClientLevel) (Object) this, target, minecraft.particleEngine)) {
+			playBreakingSound(pos, state);
 			ci.cancel();
 		}
 	}

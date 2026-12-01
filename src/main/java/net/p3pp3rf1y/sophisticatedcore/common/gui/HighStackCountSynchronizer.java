@@ -1,10 +1,10 @@
 package net.p3pp3rf1y.sophisticatedcore.common.gui;
 
-import net.minecraft.core.NonNullList;
-import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundSetCursorItemPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerSynchronizer;
+import net.minecraft.world.inventory.RemoteSlot;
 import net.minecraft.world.item.ItemStack;
 import net.p3pp3rf1y.sophisticatedcore.network.PacketDistributor;
 import net.p3pp3rf1y.sophisticatedcore.network.SyncContainerStacksPayload;
@@ -31,18 +31,20 @@ public class HighStackCountSynchronizer implements ContainerSynchronizer {
 
 	@Override
 	public void sendCarriedChange(AbstractContainerMenu containerMenu, ItemStack stack) {
-		player.connection.send(new ClientboundContainerSetSlotPacket(-1, containerMenu.incrementStateId(), -1, stack));
+		player.connection.send(new ClientboundSetCursorItemPacket(stack));
 	}
 
 	@Override
 	public void sendDataChange(AbstractContainerMenu containerMenu, int slotInd, int data) {
 		//noop - not used in StorageContainer
 	}
+
 	/**
-	 * 26.3 keeps the client-side view of each slot in a RemoteSlot.
+	 * Slot changes are sent through the custom payloads above; the carried stack is compared in
+	 * the menu's broadcast so the placeholder does not suppress its update.
 	 */
 	@Override
-	public net.minecraft.world.inventory.RemoteSlot createSlot() {
-		return net.minecraft.world.inventory.RemoteSlot.PLACEHOLDER;
+	public RemoteSlot createSlot() {
+		return RemoteSlot.PLACEHOLDER;
 	}
 }

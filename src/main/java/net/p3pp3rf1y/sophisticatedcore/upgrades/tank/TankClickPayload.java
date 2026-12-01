@@ -10,7 +10,7 @@ import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundSetCursorItemPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.p3pp3rf1y.sophisticatedcore.SophisticatedCore;
@@ -50,7 +50,7 @@ public record TankClickPayload(int upgradeSlot) implements CustomPacketPayload {
 			} else {
 				if (!tankWrapper.fillHandler(cic, storage, itemStackIn -> {
 					containerMenu.setCarried(itemStackIn);
-					serverPlayer.connection.send(new ClientboundContainerSetSlotPacket(-1, containerMenu.incrementStateId(), -1, containerMenu.getCarried()));
+					serverPlayer.connection.send(new ClientboundSetCursorItemPacket(containerMenu.getCarried()));
 				})) {
 					drainHandler(serverPlayer, containerMenu, cic, storage, tankWrapper);
 				}
@@ -61,7 +61,7 @@ public record TankClickPayload(int upgradeSlot) implements CustomPacketPayload {
 	private static void drainHandler(ServerPlayer player, AbstractContainerMenu containerMenu, ContainerItemContext cic, Storage<FluidVariant> fluidHandler, TankUpgradeWrapper tankWrapper) {
 		tankWrapper.drainHandler(cic, fluidHandler, itemStackIn -> {
 			containerMenu.setCarried(itemStackIn);
-			player.connection.send(new ClientboundContainerSetSlotPacket(-1, containerMenu.incrementStateId(), -1, containerMenu.getCarried()));
+			player.connection.send(new ClientboundSetCursorItemPacket(containerMenu.getCarried()));
 		});
 	}
 }
