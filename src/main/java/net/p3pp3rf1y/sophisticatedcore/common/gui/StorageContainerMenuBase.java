@@ -1495,6 +1495,19 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 		return storageItemSlotNumber != -1 ? Optional.of(getSlot(storageItemSlotNumber).getItem()) : Optional.empty();
 	}
 
+	public void forceSyncSlot(Slot slot) {
+		int slotNumber = slots.indexOf(slot);
+		if (slotNumber < 0 || synchronizer == null) {
+			return;
+		}
+		ItemStack stack = slot.getItem().copy();
+		int upgradeIndex = upgradeSlots.indexOf(slot);
+		if (upgradeIndex >= 0 && upgradeIndex < remoteUpgradeSlots.size()) {
+			remoteUpgradeSlots.set(upgradeIndex, stack);
+		}
+		synchronizer.sendSlotChange(this, slotNumber, stack);
+	}
+
 	private void syncCarriedStackToRemote() {
 		ItemStack carried = getCarried();
 		if (!ItemStack.matches(lastSyncedCarriedStack, carried)) {
