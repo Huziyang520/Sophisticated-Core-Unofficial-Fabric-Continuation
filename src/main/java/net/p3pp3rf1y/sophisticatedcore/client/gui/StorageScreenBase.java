@@ -222,6 +222,23 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		return new Rect2i(leftPos, topPos, guiWidth, guiHeight);
 	}
 
+	/**
+	 * Settings syncs rebuild the widgets; without this the focused search box is replaced and typing stops.
+	 */
+	@Override
+	protected void rebuildWidgets() {
+		boolean searchBoxFocused = searchBox != null && getFocused() == searchBox;
+		String searchPhrase = searchBoxFocused ? searchBox.getValue() : "";
+		super.rebuildWidgets();
+		if (searchBoxFocused && searchBox != null) {
+			if (!searchBox.getValue().equals(searchPhrase)) {
+				searchBox.setValueWithoutNotification(searchPhrase);
+			}
+			searchBox.setFocused(true);
+			setFocused(searchBox);
+		}
+	}
+
 	@Override
 	protected void init() {
 		clearWidgets();
