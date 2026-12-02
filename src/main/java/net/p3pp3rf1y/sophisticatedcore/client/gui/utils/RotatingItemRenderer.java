@@ -17,6 +17,12 @@ import org.joml.Matrix4f;
  */
 @Environment(EnvType.CLIENT)
 public final class RotatingItemRenderer {
+	/**
+	 * The GUI item atlas keys a baked slot by model identity; without a distinct element the preview
+	 * would share the slot of the same stack elsewhere on the screen and flicker between transforms.
+	 */
+	private static final Object PREVIEW_MODEL_IDENTITY = new Object();
+
 	private RotatingItemRenderer() {
 	}
 
@@ -27,6 +33,7 @@ public final class RotatingItemRenderer {
 		if (state.isEmpty()) {
 			return;
 		}
+		state.appendModelIdentityElement(PREVIEW_MODEL_IDENTITY);
 		state.setAnimated();
 
 		Matrix4f transform = new Matrix4f()

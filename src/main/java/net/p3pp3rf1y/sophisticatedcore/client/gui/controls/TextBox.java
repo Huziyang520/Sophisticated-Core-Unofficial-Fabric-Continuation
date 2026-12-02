@@ -53,6 +53,11 @@ public class TextBox extends WidgetBase {
 	}
 
 	@Override
+	public boolean capturesInput() {
+		return editBox.capturesInput();
+	}
+
+	@Override
 	public boolean keyPressed(KeyEvent event) {
 		int key = event.key();
 		if (!editBox.isFocused()) {
