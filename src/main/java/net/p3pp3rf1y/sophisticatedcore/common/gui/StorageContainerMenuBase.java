@@ -664,7 +664,9 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 			}
 		}
 
-		return itemstack;
+		// 26.3 vanilla doClick keeps calling quickMoveStack while it returns a non-empty same-item stack;
+		// returning EMPTY makes one Shift+click move exactly one stack instead of draining the slot.
+		return ItemStack.EMPTY;
 	}
 
 	private boolean mergeSlotStack(Slot slot, int index, ItemStack slotStack) {
