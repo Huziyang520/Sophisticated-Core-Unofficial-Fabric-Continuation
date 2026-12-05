@@ -258,9 +258,14 @@
   "sophisticatedcore.configuration.common": "Common",
   "sophisticatedcore.configuration.common.enabledItems": "Enabled Items",
   "sophisticatedcore.configuration.enabledItems": "Enabled Items",
+  "sophisticatedcore.configuration.enabledItems.tooltip": "Format: item_id|true/false; example: minecraft:stone|false",
   "sophisticatedcore.configuration.playButtonSound": "Play Button Sound",
   "sophisticatedcore.configuration.section.sophisticatedcore.client": "Sophisticated Core Configuration",
   "sophisticatedcore.configuration.section.sophisticatedcore.common": "Sophisticated Core Configuration",
   "sophisticatedcore.configuration.sortButtonsPosition": "Sort Buttons Position",
+  "sophisticatedcore.configuration.sortButtonsPosition.below_upgrade_tabs": "Below Upgrade Tabs",
+  "sophisticatedcore.configuration.sortButtonsPosition.below_upgrades": "Below Upgrades",
+  "sophisticatedcore.configuration.sortButtonsPosition.hidden": "Hidden",
+  "sophisticatedcore.configuration.sortButtonsPosition.title_line_right": "Title Line Right",
   "sophisticatedcore.configuration.title": "Sophisticated Core Configuration"
 }
