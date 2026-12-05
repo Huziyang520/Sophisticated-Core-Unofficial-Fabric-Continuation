@@ -74,12 +74,14 @@ public class Config {
 		}
 
 		public static class EnabledItems {
-			private final ModConfigSpec.ConfigValue<List<String>> itemsEnableList;
+			private static final String ITEM_ENABLED_MATCHER = "([a-z0-9_.-]+:[a-z0-9_/.-]+)\\|(true|false)";
+			private final ModConfigSpec.ConfigValue<List<? extends String>> itemsEnableList;
 			private final Runnable onConfigChange;
 			private final Map<Identifier, Boolean> enabledMap = new ConcurrentHashMap<>();
 
 			EnabledItems(ModConfigSpec.Builder builder, Runnable onConfigChange) {
-				itemsEnableList = builder.comment("Disable / enable any items here (disables their recipes)").define("enabledItems", new ArrayList<>());
+				itemsEnableList = builder.comment("Disable / enable any items here (disables their recipes) in format of \"item_id|true/false\"")
+						.defineList("enabledItems", new ArrayList<>(), entry -> entry instanceof String itemEnabled && itemEnabled.matches(ITEM_ENABLED_MATCHER));
 				this.onConfigChange = onConfigChange;
 			}
 
@@ -101,7 +103,7 @@ public class Config {
 			}
 
 			private void addEnabledItemToConfig(Identifier itemRegistryName) {
-				List<String> list = itemsEnableList.get();
+				List<String> list = new ArrayList<>(itemsEnableList.get());
 				list.add(itemRegistryName + "|true");
 				itemsEnableList.set(list);
 				onConfigChange.run();
