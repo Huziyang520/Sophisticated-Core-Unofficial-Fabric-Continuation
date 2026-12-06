@@ -254,7 +254,7 @@ processResources {
             mod_display_url     : project.mod_display_url,
             minecraft_version   : project.minecraft_version_range,
             loader_version      : project.loader_version,
-            fabric_version      : ">=0.139.5",
+            fabric_version      : "0.139.5",
             forge_config_version: project.forge_config_version,
             jei_version         : project.jei_version
     ]
