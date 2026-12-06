@@ -37,3 +37,9 @@ src/generated/resources/.cache/
 
 # include web files
 !web/
+
+# multi-version targets (sources + build scripts; generated dirs stay ignored)
+!targets/
+targets/*/build/
+targets/*/.gradle/
+targets/*/libs/
