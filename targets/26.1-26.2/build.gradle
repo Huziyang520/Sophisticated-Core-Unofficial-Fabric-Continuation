@@ -45,6 +45,7 @@ def overlaidJava = [
         'java/net/p3pp3rf1y/sophisticatedcore/crafting/ShapeBasedRecipeBuilder.java',
         'java/net/p3pp3rf1y/sophisticatedcore/crafting/ShapelessBasedRecipeBuilder.java',
         'java/net/p3pp3rf1y/sophisticatedcore/mixin/client/ClientLevelMixin.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/mixin/client/ClientLevelHitEffectsMixin.java',
         'java/net/p3pp3rf1y/sophisticatedcore/mixin/client/KeyboardHandlerMixin.java',
         'java/net/p3pp3rf1y/sophisticatedcore/mixin/client/MouseHandlerMixin.java',
         'java/net/p3pp3rf1y/sophisticatedcore/util/Capabilities.java',
