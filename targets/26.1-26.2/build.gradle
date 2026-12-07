@@ -67,10 +67,18 @@ def overlaidJava = [
         'java/net/p3pp3rf1y/sophisticatedcore/data/SCRecipeProvider.java'
 ]
 
+// Recipes, advancements, loot tables and tags are datagen output under src/generated, not src/main.
 def syncShared = tasks.register('syncShared', Sync) {
-    from(file('../../src/main'))
+    from(file('../../src/main')) {
+        exclude overlaidJava
+    }
+    from(file('../../src/generated/resources')) {
+        into('resources')
+    }
+    from(file('../../src/generated/main')) {
+        into('java')
+    }
     into(sharedDir)
-    exclude overlaidJava
 }
 tasks.named('compileJava') { dependsOn syncShared }
 tasks.named('processResources') { dependsOn syncShared }
