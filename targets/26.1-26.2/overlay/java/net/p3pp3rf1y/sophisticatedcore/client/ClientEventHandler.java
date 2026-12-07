@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.client;
 
+import net.p3pp3rf1y.sophisticatedcore.compat.McCompat;
+
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -63,7 +65,7 @@ public class ClientEventHandler implements ClientModInitializer {
 
 	private static void onDrawScreen(Screen screen, GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float tickDelta) {
 		Minecraft mc = Minecraft.getInstance();
-		Screen gui = mc.screen;
+		Screen gui = McCompat.screen(mc);
 		if (!(gui instanceof AbstractContainerScreen<?> containerGui) || gui instanceof CreativeModeInventoryScreen || mc.player == null) {
 			return;
 		}

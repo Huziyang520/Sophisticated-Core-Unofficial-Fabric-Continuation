@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.util;
 
+import net.p3pp3rf1y.sophisticatedcore.compat.EntityCompat;
+
 import net.fabricmc.fabric.api.lookup.v1.entity.EntityApiLookup;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Container;
@@ -30,20 +32,20 @@ public class Capabilities {
 
 		static {
 			// The container vehicles expose a vanilla Container, so the wrapper is built from that.
-			registerContainerEntity(EntityType.OAK_CHEST_BOAT);
-			registerContainerEntity(EntityType.SPRUCE_CHEST_BOAT);
-			registerContainerEntity(EntityType.BIRCH_CHEST_BOAT);
-			registerContainerEntity(EntityType.JUNGLE_CHEST_BOAT);
-			registerContainerEntity(EntityType.ACACIA_CHEST_BOAT);
-			registerContainerEntity(EntityType.DARK_OAK_CHEST_BOAT);
-			registerContainerEntity(EntityType.MANGROVE_CHEST_BOAT);
-			registerContainerEntity(EntityType.CHERRY_CHEST_BOAT);
-			registerContainerEntity(EntityType.PALE_OAK_CHEST_BOAT);
-			registerContainerEntity(EntityType.BAMBOO_CHEST_RAFT);
-			registerContainerEntity(EntityType.CHEST_MINECART);
-			registerContainerEntity(EntityType.HOPPER_MINECART);
+			registerContainerEntity(EntityCompat.entity("OAK_CHEST_BOAT"));
+			registerContainerEntity(EntityCompat.entity("SPRUCE_CHEST_BOAT"));
+			registerContainerEntity(EntityCompat.entity("BIRCH_CHEST_BOAT"));
+			registerContainerEntity(EntityCompat.entity("JUNGLE_CHEST_BOAT"));
+			registerContainerEntity(EntityCompat.entity("ACACIA_CHEST_BOAT"));
+			registerContainerEntity(EntityCompat.entity("DARK_OAK_CHEST_BOAT"));
+			registerContainerEntity(EntityCompat.entity("MANGROVE_CHEST_BOAT"));
+			registerContainerEntity(EntityCompat.entity("CHERRY_CHEST_BOAT"));
+			registerContainerEntity(EntityCompat.entity("PALE_OAK_CHEST_BOAT"));
+			registerContainerEntity(EntityCompat.entity("BAMBOO_CHEST_RAFT"));
+			registerContainerEntity(EntityCompat.entity("CHEST_MINECART"));
+			registerContainerEntity(EntityCompat.entity("HOPPER_MINECART"));
 
-			ENTITY.registerForType((player, ctx) -> InventoryStorageWrapper.of(player), EntityType.PLAYER);
+			ENTITY.registerForType((player, ctx) -> InventoryStorageWrapper.of(player), EntityCompat.<net.minecraft.world.entity.player.Player>entity("PLAYER"));
 		}
 
 		private static <T extends net.minecraft.world.entity.Entity & Container> void registerContainerEntity(EntityType<T> entityType) {

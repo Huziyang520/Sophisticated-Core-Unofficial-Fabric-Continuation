@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.upgrades.magnet;
 
+import net.p3pp3rf1y.sophisticatedcore.compat.EntityCompat;
+
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
@@ -135,7 +137,7 @@ public class MagnetUpgradeWrapper extends UpgradeWrapperBase<MagnetUpgradeWrappe
 	}
 
 	private int pickupItems(@Nullable Entity entity, Level level, BlockPos pos) {
-		List<ItemEntity> itemEntities = level.getEntities(net.minecraft.world.entity.EntityType.ITEM, new AABB(pos).inflate(upgradeItem.getRadius()), e -> true);
+		List<ItemEntity> itemEntities = level.getEntities(EntityCompat.<ItemEntity>entity("ITEM"), new AABB(pos).inflate(upgradeItem.getRadius()), e -> true);
 		if (itemEntities.isEmpty()) {
 			return COOLDOWN_TICKS;
 		}
