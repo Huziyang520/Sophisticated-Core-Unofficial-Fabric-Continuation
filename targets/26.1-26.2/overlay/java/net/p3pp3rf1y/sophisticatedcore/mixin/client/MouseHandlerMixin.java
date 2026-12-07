@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.mixin.client;
 
+import net.p3pp3rf1y.sophisticatedcore.compat.McCompat;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.world.InteractionResult;
@@ -29,7 +31,7 @@ public class MouseHandlerMixin {
 			return;
 		}
 		// Screens and overlays handle their own scrolling.
-		if (this.minecraft.getOverlay() != null || this.minecraft.screen != null) {
+		if (McCompat.overlay(this.minecraft) != null || McCompat.screen(this.minecraft) != null) {
 			return;
 		}
 		InteractionResult result = ClientRawInputEvent.MOUSE_SCROLLED.invoker().mouseScrolled(minecraft, xOffset, yOffset);

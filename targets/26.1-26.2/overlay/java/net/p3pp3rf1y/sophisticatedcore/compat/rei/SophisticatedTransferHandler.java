@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.compat.rei;
 
+import net.p3pp3rf1y.sophisticatedcore.compat.McCompat;
+
 import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import me.shedaniel.rei.api.client.ClientHelper;
@@ -102,7 +104,7 @@ public class SophisticatedTransferHandler<C extends StorageContainerMenuBase<?>,
 			return TransferHandler.Result.createSuccessful();
 		}
 
-		context.getMinecraft().setScreen(containerScreen);
+		McCompat.setScreen(context.getMinecraft(), containerScreen);
 
 		PacketDistributor.sendToServer(new REIMoveItemsPayload(context, context.isStackedCrafting(), inputs, inputSlots, inventorySlots));
 		return TransferHandler.Result.createSuccessful();

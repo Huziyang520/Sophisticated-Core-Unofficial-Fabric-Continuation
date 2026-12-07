@@ -33,11 +33,13 @@ public class StackUpgradeConfig {
 
 		ret.add(RegistryHelper.getItemKey(Items.BUNDLE).toString());
 		ret.add(RegistryHelper.getItemKey(Items.SHULKER_BOX).toString());
-		java.util.List.of(Items.WHITE_SHULKER_BOX, Items.ORANGE_SHULKER_BOX, Items.MAGENTA_SHULKER_BOX, Items.LIGHT_BLUE_SHULKER_BOX,
-						Items.YELLOW_SHULKER_BOX, Items.LIME_SHULKER_BOX, Items.PINK_SHULKER_BOX, Items.GRAY_SHULKER_BOX,
-						Items.LIGHT_GRAY_SHULKER_BOX, Items.CYAN_SHULKER_BOX, Items.PURPLE_SHULKER_BOX, Items.BLUE_SHULKER_BOX,
-						Items.BROWN_SHULKER_BOX, Items.GREEN_SHULKER_BOX, Items.RED_SHULKER_BOX, Items.BLACK_SHULKER_BOX)
-				.forEach(item -> ret.add(RegistryHelper.getItemKey(item).toString()));
+		// The dyed shulker box constants differ between versions in this range, so pick them up from the registry.
+		for (Item item : BuiltInRegistries.ITEM) {
+			Identifier id = RegistryHelper.getItemKey(item);
+			if (id.getPath().endsWith("_shulker_box")) {
+				ret.add(id.toString());
+			}
+		}
 
 		return ret;
 	}
