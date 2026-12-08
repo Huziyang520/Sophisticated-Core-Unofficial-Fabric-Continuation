@@ -5,6 +5,9 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+
+import javax.annotation.Nullable;
 
 /**
  * Colored model-part drawing for 1.21.11.
@@ -21,7 +24,7 @@ public final class ColoredModelRenderer {
 	 */
 	public static void submitColoredModelPart(SubmitNodeCollector collector, ModelPart part, PoseStack poseStack,
 			RenderType renderType, int packedLight, int color) {
-		submit(collector, part, poseStack, renderType, packedLight, OverlayTexture.NO_OVERLAY, color);
+		submit(collector, part, poseStack, renderType, packedLight, OverlayTexture.NO_OVERLAY, color, null);
 	}
 
 	/**
@@ -29,7 +32,7 @@ public final class ColoredModelRenderer {
 	 */
 	public static void submitModelPart(SubmitNodeCollector collector, ModelPart part, PoseStack poseStack,
 			RenderType renderType, int packedLight) {
-		submit(collector, part, poseStack, renderType, packedLight, OverlayTexture.NO_OVERLAY, -1);
+		submit(collector, part, poseStack, renderType, packedLight, OverlayTexture.NO_OVERLAY, -1, null);
 	}
 
 	/**
@@ -37,15 +40,26 @@ public final class ColoredModelRenderer {
 	 */
 	public static void submitColoredModelPart(SubmitNodeCollector collector, ModelPart part, PoseStack poseStack,
 			RenderType renderType, int packedLight, int overlay, int color) {
-		submit(collector, part, poseStack, renderType, packedLight, overlay, color);
+		submit(collector, part, poseStack, renderType, packedLight, overlay, color, null);
+	}
+
+	/**
+	 * Submits a model part whose texture comes from an atlas sprite.
+	 * <p>
+	 * The part has to be baked against the sprite's own size, so its UVs are sprite-local; the sprite's
+	 * consumer wrapper is what converts them to atlas coordinates and to the current animation frame.
+	 */
+	public static void submitSpriteModelPart(SubmitNodeCollector collector, ModelPart part, PoseStack poseStack,
+			RenderType renderType, int packedLight, int color, TextureAtlasSprite sprite) {
+		submit(collector, part, poseStack, renderType, packedLight, OverlayTexture.NO_OVERLAY, color, sprite);
 	}
 
 	private static void submit(SubmitNodeCollector collector, ModelPart part, PoseStack poseStack,
-			RenderType renderType, int packedLight, int overlay, int color) {
+			RenderType renderType, int packedLight, int overlay, int color, @Nullable TextureAtlasSprite sprite) {
 		collector.submitCustomGeometry(poseStack, renderType, (pose, vertexConsumer) -> {
 			PoseStack local = new PoseStack();
 			local.last().set(pose);
-			part.render(local, vertexConsumer, packedLight, overlay, color);
+			part.render(local, sprite == null ? vertexConsumer : sprite.wrap(vertexConsumer), packedLight, overlay, color);
 		});
 	}
 

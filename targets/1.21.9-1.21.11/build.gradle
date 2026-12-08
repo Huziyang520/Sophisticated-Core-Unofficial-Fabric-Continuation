@@ -132,7 +132,9 @@ def patchShared = tasks.register('patchShared') {
                 'recipe.assemble(craftingInventory.asCraftInput())'        : 'recipe.assemble(craftingInventory.asCraftInput(), level.registryAccess())',
                 '.value().assemble(inventory.asCraftInput())'              : '.value().assemble(inventory.asCraftInput(), level.registryAccess())',
                 '.value().assemble(new SingleRecipeInput(inputInventory.getItem(0)))' : '.value().assemble(new SingleRecipeInput(inputInventory.getItem(0)), level.registryAccess())',
-                'fuel.getCraftingRemainder().create()'                     : 'fuel.getItem().getCraftingRemainder()',
+                // 1.21.11 hands back an empty stack instead of a null template when there is no remainder.
+                'fuel.getCraftingRemainder() == null ? ItemStack.EMPTY : fuel.getCraftingRemainder().create()'
+                        : 'fuel.getItem().getCraftingRemainder()',
                 'JukeboxSong.fromStack(getDisc())'                         : 'JukeboxSong.fromStack(level.registryAccess(), getDisc())',
                 'ItemStack::typeHolder'                                    : 'ItemStack::getItemHolder',
                 "\t@Override\r\n\tpublic boolean capturesInput()"          : "\tpublic boolean capturesInput()"
