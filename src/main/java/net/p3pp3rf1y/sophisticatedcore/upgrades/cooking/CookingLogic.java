@@ -218,8 +218,10 @@ public class CookingLogic<T extends AbstractCookingRecipe> {
 			}
 			setBurnTime(level, (int) (getBurnTime(fuel, burnTimeModifier, level) * fuelEfficiencyMultiplier / cookingSpeedMultiplier));
 			if (isBurning(level)) {
-				if (fuel.getItem().getCraftingRemainder() != null) {
-					setFuelWithoutValidation(fuel.getCraftingRemainder().create());
+				// A remainder can come back as an empty stack rather than null; both mean "nothing left".
+				ItemStack remainder = fuel.getCraftingRemainder() == null ? ItemStack.EMPTY : fuel.getCraftingRemainder().create();
+				if (!remainder.isEmpty()) {
+					setFuelWithoutValidation(remainder);
 				} else if (!fuel.isEmpty()) {
 					fuel.shrink(1);
 					setFuel(fuel);
