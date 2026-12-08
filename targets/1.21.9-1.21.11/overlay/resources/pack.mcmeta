@@ -2,6 +2,10 @@
   "pack": {
     "min_format": 69,
     "max_format": 94,
+    "supported_formats": {
+      "min_inclusive": 69,
+      "max_inclusive": 81
+    },
     "description": "Resources used in SophisticatedCore"
   }
 }
