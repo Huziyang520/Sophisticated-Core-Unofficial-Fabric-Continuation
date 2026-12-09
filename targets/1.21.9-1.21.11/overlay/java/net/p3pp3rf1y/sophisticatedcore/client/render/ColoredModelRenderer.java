@@ -5,12 +5,14 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
 /**
  * Colored model-part drawing for 1.21.11.
  * <p>
- * Model parts are replayed through {@link ModelPart#render} on a custom-geometry vertex consumer,
- * since 1.21.11 has no {@code UvMapping} hook on the collector.
+ * Parts go through the collector's own model-part submit so they land in the same render phase as
+ * vanilla model parts. Custom geometry is replayed last and carries no sprite binding, which changes
+ * both draw order and how a part's geometry is sampled next to deferred translucent geometry.
  */
 public final class ColoredModelRenderer {
 	private ColoredModelRenderer() {
@@ -42,11 +44,8 @@ public final class ColoredModelRenderer {
 
 	private static void submit(SubmitNodeCollector collector, ModelPart part, PoseStack poseStack,
 			RenderType renderType, int packedLight, int overlay, int color) {
-		collector.submitCustomGeometry(poseStack, renderType, (pose, vertexConsumer) -> {
-			PoseStack local = new PoseStack();
-			local.last().set(pose);
-			part.render(local, vertexConsumer, packedLight, overlay, color);
-		});
+		// A null sprite keeps the part's own UVs, which is what entity textures and sprite-baked parts already use.
+		collector.submitModelPart(part, poseStack, renderType, packedLight, overlay, (TextureAtlasSprite) null, color, null);
 	}
 
 	/**
