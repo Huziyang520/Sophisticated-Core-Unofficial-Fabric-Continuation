@@ -782,6 +782,10 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 			if (slot.isActive()) {
 				extractSlot(guiGraphics, slot, mouseX, mouseY);
 			}
+			if (isHovering(slot, mouseX, mouseY) && slot.isActive()) {
+				hoveredSlot = slot;
+				GuiHelper.renderSlotHighlight(guiGraphics, getSlotX(slot), getSlotY(slot), 0, sophisticatedCore_getSlotColor(i));
+			}
 		}
 		poseStack.popMatrix();
 	}
@@ -941,7 +945,9 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		if (handleQuickMoveAll(mouseX, mouseY, button)) {
 			doubleclick = false;
 		}
-		return super.mouseReleased(event);
+		boolean handled = super.mouseReleased(event);
+		quickCraftSlotSet.clear();
+		return handled;
 	}
 
 	private boolean handleQuickMoveAll(double mouseX, double mouseY, int button) {
@@ -1054,6 +1060,9 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		if (focused != null && !focused.isMouseOver(mouseX, mouseY) && (focused instanceof WidgetBase widgetBase)) {
 			widgetBase.setFocused(false);
 		}
+		if (event.isLeftMouse() || event.isRightMouse()) {
+			quickCraftSlotSet.clear();
+		}
 
 		return super.mouseClicked(event, doubleClick);
 	}
@@ -1076,8 +1085,27 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 				return true;
 			}
 		}
-		// Quick crafting is tracked by the base screen's own slot widget set.
-		return super.mouseDragged(event, dragX, dragY);
+		// The base screen tracks the quick-craft slots on its slot widgets; the preview needs the same set by slot.
+		boolean handled = super.mouseDragged(event, dragX, dragY);
+		updateQuickCraftPreview(event.x(), event.y());
+		return handled;
+	}
+
+	private void updateQuickCraftPreview(double mouseX, double mouseY) {
+		if (!isQuickCrafting()) {
+			quickCraftSlotSet.clear();
+			return;
+		}
+		Slot slot = sophisticatedCore_findSlot(mouseX, mouseY);
+		ItemStack carried = getMenu().getCarried();
+		if (slot == null || carried.isEmpty()
+				|| !(carried.getCount() > quickCraftSlotSet.size() || quickCraftingType == 2)
+				|| !StorageContainerMenuBase.canItemQuickReplace(slot, carried)
+				|| !slot.mayPlace(carried) || !menu.canDragTo(slot)
+				|| !isAllowedSlotCombination(slot, carried)) {
+			return;
+		}
+		quickCraftSlotSet.add(slot);
 	}
 
 	private boolean isAllowedSlotCombination(Slot slot, ItemStack carried) {

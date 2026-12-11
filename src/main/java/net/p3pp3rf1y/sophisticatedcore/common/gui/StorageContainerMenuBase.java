@@ -355,6 +355,11 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 			slot.set(cursorStack);
 			return;
 		} else if (isUpgradeSlot(slotId) && getSlot(slotId) instanceof StorageContainerMenuBase<?>.StorageUpgradeSlot slot) {
+			// 26.4 lets the client preview the click, but the client cannot judge whether an upgrade may be removed
+			// (that check needs the server's storage contents), so the upgrade slots are applied by the server only.
+			if (player.level().isClientSide()) {
+				return;
+			}
 			ItemStack slotStack = slot.getItem();
 			if (slot.mayPlace(getCarried())) {
 				ItemStack carriedStack = getCarried();
@@ -408,6 +413,15 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 			int listIndex = slots.indexOf(clickedSlot);
 			if (listIndex >= 0) {
 				slotListIndex = listIndex;
+			}
+		}
+		// 26.4's doClick takes a whole stack on a left click; for stacks above the item limit that turns pick-up into
+		// an all-or-nothing move, so those clicks go through the mod's copy, which keeps the stack-size cap.
+		if (clickType == ContainerInput.PICKUP && slotListIndex >= 0 && slotListIndex < slots.size()) {
+			ItemStack clickedStack = slots.get(slotListIndex).getItem();
+			if (!clickedStack.isEmpty() && clickedStack.getCount() > clickedStack.getMaxStackSize()) {
+				sophisticatedCore_doClick(slotListIndex, dragType, clickType, player);
+				return;
 			}
 		}
 		super.clicked(slotListIndex, dragType, clickType, player);
