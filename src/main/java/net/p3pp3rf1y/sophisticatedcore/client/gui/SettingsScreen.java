@@ -1,5 +1,9 @@
 package net.p3pp3rf1y.sophisticatedcore.client.gui;
 
+import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.SlotPositions;
+
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -33,6 +37,25 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 	 */
 	protected int guiWidth;
 	protected int guiHeight;
+	@Nullable
+	protected Slot hoveredSlot;
+
+	@Override
+	public void setSlotPosition(Slot slot, int x, int y) {
+		SlotPositions.set(slot, x, y);
+	}
+
+	public int getSlotX(Slot slot) {
+		return SlotPositions.x(slot);
+	}
+
+	public int getSlotY(Slot slot) {
+		return SlotPositions.y(slot);
+	}
+
+	public boolean isHovering(Slot slot, double mouseX, double mouseY) {
+		return isHovering(getSlotX(slot), getSlotY(slot), 16, 16, mouseX, mouseY);
+	}
 	public static final int HEIGHT_WITHOUT_STORAGE_SLOTS = 114;
 	public static final Predicate<ItemStack> MATCH_ALL_FILTER = stack -> true;
 	private StorageSettingsTabControlBase settingsTabControl;
@@ -51,6 +74,12 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 	public void resize(int width, int height) {
 		updateDimensionsAndSlotPositions(height);
 		super.resize(width, height);
+		applyScreenPositions();
+	}
+
+	private void applyScreenPositions() {
+		leftPos = (width - guiWidth) / 2;
+		topPos = (height - guiHeight) / 2;
 	}
 
 	private void updateDimensionsAndSlotPositions(int height) {
@@ -65,8 +94,6 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 			guiWidth += 6;
 		}
 		guiHeight = newImageHeight;
-		imageWidth = guiWidth;
-		imageHeight = guiHeight;
 		inventoryLabelY = guiHeight - 94;
 		inventoryLabelX = 8 + storageBackgroundProperties.getPlayerInventoryXOffset();
 	}
@@ -101,8 +128,8 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 		while (slotIndex < getMenu().getNumberOfStorageInventorySlots()) {
 			Slot slot = getMenu().getSlot(slotIndex);
 			int lineIndex = slotIndex % getSlotsOnLine();
-			slot.x = 8 + lineIndex * 18;
-			slot.y = yPosition;
+			setSlotPosition(slot, 8 + lineIndex * 18, getSlotY(slot));
+			setSlotPosition(slot, getSlotX(slot), yPosition);
 
 			slotIndex++;
 			if (slotIndex % getSlotsOnLine() == 0) {
@@ -141,9 +168,12 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 
 	/** Tabs and panel both live in the background phase, tabs first, so their connector strip stays behind the panel. */
 	@Override
-	public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
-		super.extractBackground(guiGraphics, mouseX, mouseY, partialTicks);
-		settingsTabControl.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+	public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+		int mouseX = GuiHelper.getMouseX();
+		int mouseY = GuiHelper.getMouseY();
+		float partialTicks = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		super.extractBackground(guiGraphics);
+		settingsTabControl.extractRenderState(guiGraphics);
 		int x = (width - guiWidth) / 2;
 		int y = (height - guiHeight) / 2;
 		StorageGuiHelper.renderStorageBackground(new Position(x, y), guiGraphics, storageBackgroundProperties.getTextureName(), guiWidth, getStorageInventoryHeight(getNumberOfVisibleRows()));
@@ -160,11 +190,14 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
+	public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+		int mouseX = GuiHelper.getMouseX();
+		int mouseY = GuiHelper.getMouseY();
+		float partialTicks = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		menu.detectSettingsChangeAndReload();
 
-		templatePersistanceControl.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
-		super.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+		templatePersistanceControl.extractRenderState(guiGraphics);
+		super.extractRenderState(guiGraphics);
 		settingsTabControl.renderTooltip(this, guiGraphics, mouseX, mouseY);
 		templatePersistanceControl.renderTooltip(this, guiGraphics, mouseX, mouseY);
 	}
@@ -179,13 +212,15 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 	}
 
 	@Override
-	protected void extractSlots(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+	protected void extractSlots(GuiGraphicsExtractor guiGraphics) {
 		// Ghost slots are drawn by renderInventorySlots from extractLabels.
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
-		super.extractLabels(guiGraphics, mouseX, mouseY);
+	protected void extractLabels(GuiGraphicsExtractor guiGraphics) {
+		int mouseX = GuiHelper.getMouseX();
+		int mouseY = GuiHelper.getMouseY();
+		super.extractLabels(guiGraphics);
 		if (inventoryScrollPanel == null) {
 			renderInventorySlots(guiGraphics, mouseX, mouseY, true);
 		}
@@ -201,14 +236,13 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 
 			if (canShowHover && isHovering(slot, mouseX, mouseY) && slot.isActive()) {
 				hoveredSlot = slot;
-				GuiHelper.renderSlotHighlight(guiGraphics, slot.x, slot.y, 0, sophisticatedCore_getSlotColor(slotId));
+				GuiHelper.renderSlotHighlight(guiGraphics, getSlotX(slot), getSlotY(slot), 0, sophisticatedCore_getSlotColor(slotId));
 			}
 
 			settingsTabControl.renderSlotExtra(guiGraphics, slot);
 		}
 	}
 
-	@Override
 	public void extractSlot(GuiGraphicsExtractor guiGraphics, Slot slot, int mouseX, int mouseY) {
 		ItemStack itemstack = slot.getItem() != ItemStack.EMPTY ? slot.getItem() : settingsTabControl.getSlotStackDisplayOverride(slot.sophisticatedCore_getSlotIndex(), isTemplateLoadHovered());
 
@@ -218,11 +252,11 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 		//noinspection ConstantConditions - by this point minecraft isn't null
 		if (!settingsTabControl.renderGuiItem(guiGraphics, itemstack, slot, isTemplateLoadHovered())) {
 			if (!getMenu().getSlotFilterItem(slot.index).isEmpty()) {
-				guiGraphics.item(getMenu().getSlotFilterItem(slot.index), slot.x, slot.y);
+				guiGraphics.item(getMenu().getSlotFilterItem(slot.index), getSlotX(slot), getSlotY(slot));
 			} else {
 				Identifier noItemIcon = slot.getNoItemIcon();
 				if (noItemIcon != null) {
-					guiGraphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, noItemIcon, slot.x, slot.y, 16, 16);
+					guiGraphics.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, noItemIcon, getSlotX(slot), getSlotY(slot), 16, 16);
 				}
 			}
 		}
@@ -237,7 +271,8 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 
 	@SuppressWarnings("java:S2589") // slot can actually be null despite being marked non null
 	@Override
-	protected void slotClicked(Slot slot, int slotId, int mouseButton, ContainerInput type) {
+	protected void slotClicked(SlotWidget slotWidget, int slotId, int mouseButton, ContainerInput type) {
+		Slot slot = slotWidget.slot();
 		//noinspection ConstantConditions
 		if (slot != null) {
 			settingsTabControl.handleSlotClick(slot, mouseButton);
@@ -290,8 +325,8 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 	}
 
 	@Override
-	protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeftIn, int guiTopIn) {
-		return super.hasClickedOutside(mouseX, mouseY, guiLeftIn, guiTopIn) && hasClickedOutsideOfSettings(mouseX, mouseY);
+	protected boolean hasClickedOutside(double mouseX, double mouseY) {
+		return super.hasClickedOutside(mouseX, mouseY) && hasClickedOutsideOfSettings(mouseX, mouseY);
 	}
 
 	private boolean hasClickedOutsideOfSettings(double mouseX, double mouseY) {

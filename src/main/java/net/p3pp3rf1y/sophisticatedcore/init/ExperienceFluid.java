@@ -5,7 +5,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -19,28 +18,16 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
 
 /**
- * Experience fluid. 26.3 removed {@code FluidType}, so the properties that used to live there
- * (light level, density, viscosity) are now supplied by the fluid itself and by the Fabric
- * fluid attribute handler.
+ * Experience fluid. Light level and viscosity come from the Fabric fluid attribute handler,
+ * and the bucket plus pickup sound are carried by the fluid properties.
  */
 public abstract class ExperienceFluid extends FlowingFluid {
 	public static final int LIGHT_LEVEL = 10;
 	public static final int DENSITY = 800;
 	public static final int VISCOSITY = 1500;
 
-	@Override
-	public Fluid getFlowing() {
-		return ModFluids.XP_FLOWING.get();
-	}
-
-	@Override
-	public Fluid getSource() {
-		return ModFluids.XP_STILL.get();
-	}
-
-	@Override
-	public Item getBucket() {
-		return ModFluids.XP_BUCKET.get();
+	protected ExperienceFluid(Properties properties) {
+		super(properties);
 	}
 
 	@Override
@@ -74,12 +61,11 @@ public abstract class ExperienceFluid extends FlowingFluid {
 	}
 
 	@Override
-	protected boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, Fluid fluid, Direction direction) {
-		return direction == Direction.DOWN && !isSame(fluid);
+	protected boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, FluidState fluidState, Direction direction) {
+		return direction == Direction.DOWN && !isExperienceFluid(fluidState.getType());
 	}
 
-	@Override
-	public boolean isSame(Fluid fluid) {
+	private boolean isExperienceFluid(Fluid fluid) {
 		return fluid == ModFluids.XP_STILL.get() || fluid == ModFluids.XP_FLOWING.get();
 	}
 
@@ -100,6 +86,10 @@ public abstract class ExperienceFluid extends FlowingFluid {
 	}
 
 	public static class Source extends ExperienceFluid {
+		public Source(Properties properties) {
+			super(properties);
+		}
+
 		@Override
 		public int getAmount(FluidState state) {
 			return 8;
@@ -112,6 +102,10 @@ public abstract class ExperienceFluid extends FlowingFluid {
 	}
 
 	public static class Flowing extends ExperienceFluid {
+		public Flowing(Properties properties) {
+			super(properties);
+		}
+
 		@Override
 		protected void createFluidStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Fluid, FluidState> builder) {
 			super.createFluidStateDefinition(builder);

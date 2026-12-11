@@ -190,7 +190,7 @@ public class StonecutterRecipeContainer {
 		private final ContainerLevelAccess worldPosCallable;
 
 		public ResultSlot(ContainerLevelAccess worldPosCallable) {
-			super(resultInventory, 1, -1, -1);
+			super(resultInventory, 1, -1, -1, Slot.Section.RESULT);
 			this.worldPosCallable = worldPosCallable;
 		}
 

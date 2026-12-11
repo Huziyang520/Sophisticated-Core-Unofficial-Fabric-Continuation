@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.upgrades.tank;
 
+import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.SlotPositions;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.inventory.Slot;
@@ -35,7 +37,7 @@ public class TankUpgradeTab extends UpgradeSettingsTab<TankUpgradeContainer> {
 	}
 
 	private void positionSlot(Slot slot, int screenGuiLeft, int screenGuiTop, int xOffset) {
-		slot.x = x - screenGuiLeft + xOffset;
-		slot.y = y - screenGuiTop + 25;
+		SlotPositions.setX(slot, x - screenGuiLeft + xOffset);
+		SlotPositions.setY(slot, y - screenGuiTop + 25);
 	}
 }

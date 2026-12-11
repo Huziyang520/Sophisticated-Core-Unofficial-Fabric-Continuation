@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.compat.craftingtweaks;
 
+import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.SlotPositions;
+
 import net.blay09.mods.craftingtweaks.CraftingTweaksProviderManager;
 import net.blay09.mods.craftingtweaks.api.CraftingTweaksClientAPI;
 import net.blay09.mods.craftingtweaks.api.TweakType;
@@ -26,8 +28,6 @@ public class CraftingUpgradeTweakUIPart implements ICraftingUIPart {
     @Environment(EnvType.CLIENT)
 	private void addButton(AbstractWidget button) {
 		buttons.add(button);
-		// Fabric: Changed to fix an incompatibility with RecipeEssentials
-		storageScreen.addRenderableOnly(button);
 		storageScreen.addWidget(button);
 	}
 
@@ -69,7 +69,7 @@ public class CraftingUpgradeTweakUIPart implements ICraftingUIPart {
 
     @Environment(EnvType.CLIENT)
 	private int getButtonX(Slot firstSlot) {
-		return firstSlot.x - 19;
+		return SlotPositions.x(firstSlot) - 19;
 	}
 
     @Environment(EnvType.CLIENT)

@@ -1,0 +1,234 @@
+plugins {
+    id 'idea'
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
+}
+
+repositories {
+    mavenLocal()
+    maven { name = 'Aliyun Public'; url = 'https://maven.aliyun.com/repository/public' }
+    mavenCentral()
+    maven { url = "https://maven.fabricmc.net/" }
+    maven { url = "https://maven.shedaniel.me/" }
+    maven { url = "https://maven.terraformersmc.com/releases/" }
+    maven { url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/" }
+    maven { url = "https://modmaven.dev" }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Modrinth"
+                url = "https://api.modrinth.com/maven"
+            }
+        }
+        filter { includeGroup "maven.modrinth" }
+    }
+}
+
+group = mod_group_id
+version = "${project.minecraft_version}-${project.mod_version}"
+
+base {
+    archivesName = "${mod_id}"
+}
+
+ext.jarFileVersion = "${project.mod_version}-fabric-${project.minecraft_version_slug}"
+tasks.withType(Jar).configureEach {
+    archiveVersion = project.jarFileVersion
+}
+
+// The repository root owns the sources; this target only carries the 26.3 variants.
+def sharedDir = layout.buildDirectory.dir('shared')
+def overlaidJava = [
+        'java/net/p3pp3rf1y/sophisticatedcore/Config.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/SophisticatedCore.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/client/ClientEventHandler.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/client/ModMenuIntegration.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/client/gui/SettingsScreen.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/client/gui/SettingsTabControl.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/client/gui/StorageGuiHelper.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/client/gui/StorageScreenBase.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/client/gui/Tab.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/client/gui/UpgradeSettingsTab.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/client/gui/controls/ButtonBase.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/client/gui/controls/ColorPicker.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/client/gui/controls/CompositeWidgetBase.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/client/gui/controls/InventoryScrollPanel.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/client/gui/controls/ProgressBar.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/client/gui/controls/ScrollPanel.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/client/gui/controls/TextBox.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/client/gui/controls/WidgetBase.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/client/gui/utils/FluidSprites.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/client/gui/utils/GuiHelper.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/common/gui/SlotItemHandler.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/common/gui/StorageContainerMenuBase.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/compat/craftingtweaks/CraftingUpgradeTweakUIPart.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/compat/jei/SettingsGhostIngredientHandler.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/controller/ControllerBlockEntityBase.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/crafting/ItemEnabledCondition.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/init/ExperienceFluid.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/init/ModCompat.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/init/ModFluids.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/mixin/client/AbstractContainerScreenMixin.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/settings/ColorToggleButton.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/settings/itemdisplay/ItemDisplaySettingsCategory.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/settings/itemdisplay/ItemDisplaySettingsTab.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/settings/memory/MemorySettingsTab.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/settings/nosort/NoSortSettingsCategory.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/settings/nosort/NoSortSettingsTab.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/upgrades/FilterLogicContainerBase.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/upgrades/FilterLogicControlBase.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/upgrades/battery/BatteryUpgradeTab.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/upgrades/cooking/CookingLogicControl.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/upgrades/crafting/CraftingUpgradeTab.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/upgrades/jukebox/JukeboxUpgradeNoteParticle.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/upgrades/jukebox/JukeboxUpgradeTab.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/upgrades/stonecutter/StonecutterRecipeContainer.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/upgrades/stonecutter/StonecutterRecipeControl.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/upgrades/tank/TankInventoryPart.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/upgrades/tank/TankUpgradeTab.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/upgrades/xppump/XpPumpUpgradeTab.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/util/ColorHelper.java',
+        'java/net/p3pp3rf1y/sophisticatedcore/util/DummySlot.java'
+]
+
+def syncShared = tasks.register('syncShared', Sync) {
+    from(file('../../src/main')) {
+        exclude overlaidJava
+    }
+    from(file('../../src/generated/resources')) {
+        into('resources')
+    }
+    from(file('../../src/generated/main')) {
+        into('java')
+    }
+    into(sharedDir)
+}
+tasks.named('compileJava') { dependsOn syncShared }
+tasks.named('processResources') { dependsOn syncShared }
+
+sourceSets {
+    main {
+        java.srcDirs = [sharedDir.get().dir('java').asFile, file('overlay/java')]
+        resources.srcDirs = [file('overlay/resources'), sharedDir.get().dir('resources').asFile]
+    }
+}
+
+loom {
+    runtimeOnlyLog4j = true
+
+    def overlayAw = file('overlay/resources/sophisticatedcore.accesswidener')
+    accessWidenerPath = overlayAw.exists() ? overlayAw : file('../../src/main/resources/sophisticatedcore.accesswidener')
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+configurations.all {
+    resolutionStrategy {
+        force "net.fabricmc:fabric-loader:$project.loader_version"
+        force "net.fabricmc.fabric-api:fabric-api:$project.fabric_version"
+    }
+}
+
+dependencies {
+    minecraft("com.mojang:minecraft:$project.minecraft_version")
+
+    if (project.mixin_extras_version != "none") {
+        include(implementation(annotationProcessor("io.github.llamalad7:mixinextras-fabric:${mixin_extras_version}")))
+    }
+
+    implementation("net.fabricmc:fabric-loader:$project.loader_version")
+    implementation("net.fabricmc.fabric-api:fabric-api:$project.fabric_version")
+
+    implementation("javax.annotation:javax.annotation-api:1.3.2")
+    implementation("com.google.code.findbugs:jsr305:3.0.2")
+
+    implementation("fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${project.forge_config_api_port_version}")
+
+    compileOnly("mezz.jei:jei-$minecraft_version-fabric:$jei_version")
+    compileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:${project.rei_version}")
+    compileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:${project.rei_version}")
+    compileOnly("me.shedaniel:RoughlyEnoughItems-fabric:${project.rei_version}")
+    compileOnly("me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}")
+    compileOnly("me.shedaniel.cloth:basic-math:0.6.1")
+    compileOnly("com.electronwill.night-config:core:3.9.0")
+    compileOnly("com.terraformersmc:modmenu:${project.modmenu_version}")
+    compileOnly("maven.modrinth:jade:${project.jade_version}")
+    compileOnly("maven.modrinth:crafting-tweaks:${project.crafting_tweaks_version}")
+    compileOnly("maven.modrinth:balm:${project.balm_version}")
+    compileOnly("maven.modrinth:simple-voice-chat:${project.simple_voice_chat_version}")
+    compileOnly("maven.modrinth:audioplayer:${project.audioplayer_version}")
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = 'UTF-8'
+    it.options.release = 25
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+    from('../../LICENSE') {
+        include 'LICENSE'
+        into ''
+    }
+
+    manifest {
+        attributes([
+                'Specification-Title'     : mod_id,
+                'Specification-Vendor'    : "p3pp3rf1y",
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.jar.archiveVersion,
+                'Implementation-Vendor'   : "p3pp3rf1y",
+                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
+    }
+}
+
+processResources {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    var replaceProperties = [
+            mod_id              : project.mod_id,
+            mod_name            : project.mod_name,
+            mod_license         : project.mod_license,
+            mod_version         : project.mod_version,
+            mod_issue_tracker_url: project.mod_issue_tracker_url,
+            mod_sources_url     : project.mod_sources_url,
+            mod_logo_file       : project.mod_logo_file,
+            mod_credits         : project.mod_credits,
+            mod_description     : project.mod_description,
+            mod_display_url     : project.mod_display_url,
+            minecraft_version   : project.minecraft_version_range,
+            loader_version      : project.loader_version,
+            fabric_version      : project.fabric_version,
+            forge_config_version: project.forge_config_version,
+            jei_version         : project.jei_version
+    ]
+
+    inputs.properties replaceProperties
+
+    var mod_authors = []
+    for (String author in project.mod_authors.split(',')) {
+        mod_authors.add("\"${author.trim()}\"")
+    }
+
+    filesMatching("fabric.mod.json") {
+        expand replaceProperties
+
+        filter { String line ->
+            line = line.replace("[\"mod_authors\"]", mod_authors.toString())
+            line
+        }
+    }
+
+    filesMatching("pack.mcmeta") {
+        expand replaceProperties
+    }
+}

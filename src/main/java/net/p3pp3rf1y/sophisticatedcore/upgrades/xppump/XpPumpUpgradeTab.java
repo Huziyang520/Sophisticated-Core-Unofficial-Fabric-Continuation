@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.upgrades.xppump;
 
+import net.minecraft.util.CommonColors;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -135,7 +137,7 @@ public class XpPumpUpgradeTab extends UpgradeSettingsTab<XpPumpUpgradeContainer>
 			Component fullText = Component.translatable(TranslationHelper.INSTANCE.translUpgradeControl("xp_level_select"), Component.literal(text).withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.GRAY);
 			int xOffset = (getWidth() - minecraft.font.width(fullText)) / 2;
 			int yOffset = (int) Math.ceil((getHeight() - minecraft.font.lineHeight) / 2d);
-			guiGraphics.text(minecraft.font, fullText, x + xOffset, y + yOffset, DyeColor.BLACK.getTextColor() | 0xFF000000, false);
+			guiGraphics.text(minecraft.font, fullText, x + xOffset, y + yOffset, CommonColors.BLACK | 0xFF000000, false);
 		}
 
 		@Override

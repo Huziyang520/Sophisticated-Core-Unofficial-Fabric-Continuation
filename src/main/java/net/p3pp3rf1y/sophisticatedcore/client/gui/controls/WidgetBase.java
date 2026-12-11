@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.client.gui.controls;
 
+import net.minecraft.client.gui.narration.NarrationTrigger;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -9,6 +11,7 @@ import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.Dimension;
+import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.GuiHelper;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.Position;
 
 public abstract class WidgetBase implements Renderable, GuiEventListener, NarratableEntry {
@@ -37,18 +40,20 @@ public abstract class WidgetBase implements Renderable, GuiEventListener, Narrat
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
+	public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
 		if (!visible) {
 			return;
 		}
 
+		int mouseX = GuiHelper.getMouseX();
+		int mouseY = GuiHelper.getMouseY();
 		isHovered = mouseX >= x && mouseY >= y && mouseX < x + width && mouseY < y + height;
 		renderBg(guiGraphics, minecraft, mouseX, mouseY);
-		extractWidgetRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+		extractWidgetRenderState(guiGraphics, mouseX, mouseY, minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false));
 	}
 
 	@Override
-	public NarrationPriority narrationPriority() {
+	public NarrationPriority narrationPriority(NarrationTrigger narrationTrigger) {
 		return isHovered ? NarrationPriority.HOVERED : NarrationPriority.NONE;
 	}
 

@@ -5,7 +5,6 @@ import net.p3pp3rf1y.sophisticatedcore.compat.CompatModIds;
 import net.p3pp3rf1y.sophisticatedcore.compat.CompatRegistry;
 import net.p3pp3rf1y.sophisticatedcore.compat.craftingtweaks.CraftingTweaksCompat;
 import net.p3pp3rf1y.sophisticatedcore.compat.jei.JeiCompat;
-import net.p3pp3rf1y.sophisticatedcore.compat.rei.REICompat;
 
 import static net.p3pp3rf1y.sophisticatedcore.SophisticatedCore.MOD_ID;
 
@@ -17,8 +16,5 @@ public class ModCompat {
 		CompatRegistry registry = CompatRegistry.getRegistry(MOD_ID);
 		registry.registerCompat(new CompatInfo(CompatModIds.JEI, null), () -> new JeiCompat());
 		registry.registerCompat(new CompatInfo(CompatModIds.CRAFTING_TWEAKS, null), () -> new CraftingTweaksCompat());
-
-		// Fabric addition
-		registry.registerCompat(new CompatInfo(CompatModIds.REI, null), () -> new REICompat());
 	}
 }

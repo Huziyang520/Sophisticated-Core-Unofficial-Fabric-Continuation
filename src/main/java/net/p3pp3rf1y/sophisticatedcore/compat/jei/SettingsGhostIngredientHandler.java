@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.compat.jei;
 
+import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.SlotPositions;
+
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
 import mezz.jei.api.ingredients.ITypedIngredient;
@@ -29,7 +31,7 @@ public class SettingsGhostIngredientHandler<S extends SettingsScreen> implements
 								targets.add(new Target<>() {
 									@Override
 									public Rect2i getArea() {
-										return new Rect2i(gui.sophisticatedCore_getGuiLeft() + s.x, gui.sophisticatedCore_getGuiTop() + s.y, 17, 17);
+										return new Rect2i(gui.sophisticatedCore_getGuiLeft() + SlotPositions.x(s), gui.sophisticatedCore_getGuiTop() + SlotPositions.y(s), 17, 17);
 									}
 
 									@Override

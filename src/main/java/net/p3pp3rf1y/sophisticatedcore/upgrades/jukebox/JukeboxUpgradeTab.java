@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.upgrades.jukebox;
 
+import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.SlotPositions;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.Holder;
@@ -74,8 +76,8 @@ public abstract class JukeboxUpgradeTab extends UpgradeSettingsTab<JukeboxUpgrad
 	protected void moveSlotsToTab() {
 		int slotIndex = 0;
 		for (Slot discSlot : getContainer().getSlots()) {
-			discSlot.x = x - screen.sophisticatedCore_getGuiLeft() + 4 + (slotIndex % slotsInRow) * 18;
-			discSlot.y = y - screen.sophisticatedCore_getGuiTop() + TOP_Y + 1 + (slotIndex / slotsInRow) * 18;
+			SlotPositions.setX(discSlot, x - screen.sophisticatedCore_getGuiLeft() + 4 + (slotIndex % slotsInRow) * 18);
+			SlotPositions.setY(discSlot, y - screen.sophisticatedCore_getGuiTop() + TOP_Y + 1 + (slotIndex / slotsInRow) * 18);
 			slotIndex++;
 		}
 	}

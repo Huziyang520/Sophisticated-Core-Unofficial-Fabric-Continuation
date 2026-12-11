@@ -2,6 +2,7 @@ package net.p3pp3rf1y.sophisticatedcore.settings.itemdisplay;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
+import net.minecraft.util.CommonColors;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -288,7 +289,7 @@ public class ItemDisplaySettingsCategory implements ISettingsCategory<ItemDispla
 
 	@Override
 	public Optional<Integer> getSlotColor(int slotNumber) {
-		return slotIndexes.contains(slotNumber) ? Optional.of(color.getTextureDiffuseColor()) : Optional.empty();
+		return slotIndexes.contains(slotNumber) ? Optional.of(CommonColors.TEXTURE_TINT_COLORS.pick(color)) : Optional.empty();
 	}
 
 	/**

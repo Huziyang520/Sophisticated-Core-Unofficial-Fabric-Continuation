@@ -250,7 +250,7 @@ public class FilterLogicContainerBase<T extends FilterLogic, S extends Slot> {
 		};
 
 		public TagSelectionSlot() {
-			super(new SimpleContainer(0), 0, -1, -1);
+			super(new SimpleContainer(0), 0, -1, -1, Slot.Section.CONTAINER);
 		}
 
 		public void setOnUpdate(Runnable onUpdate) {

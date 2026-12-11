@@ -16,7 +16,7 @@ public class SlotItemHandler<T extends SlottedStorage<ItemVariant>> extends Slot
 	private final int index;
 
 	public SlotItemHandler(T slottedStorage, int slot, int x, int y) {
-		super(emptyInventory, slot, x, y);
+		super(emptyInventory, slot, x, y, Slot.Section.CONTAINER);
 		this.slottedStackStorage = slottedStorage;
 		this.index = slot;
 	}

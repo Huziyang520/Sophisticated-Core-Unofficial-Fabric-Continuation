@@ -6,7 +6,7 @@ import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditionType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.RegistryOps;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.world.item.Item;
 import net.p3pp3rf1y.sophisticatedcore.Config;
 import net.p3pp3rf1y.sophisticatedcore.init.ModRecipes;
@@ -26,7 +26,7 @@ public record ItemEnabledCondition(Identifier itemRegistryName) implements Resou
 	}
 
 	@Override
-	public boolean test(RegistryOps.RegistryInfoLookup registryLookup) {
+	public boolean test(HolderGetter.Provider registryLookup) {
 		return Config.COMMON.enabledItems.isItemEnabled(itemRegistryName);
 	}
 

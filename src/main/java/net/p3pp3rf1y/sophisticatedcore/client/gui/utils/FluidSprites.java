@@ -32,9 +32,9 @@ public final class FluidSprites {
 		}
 
 		Identifier fallback;
-		if (fluid == Fluids.WATER || fluid == Fluids.FLOWING_WATER) {
+		if (fluid == Fluids.WATER) {
 			fallback = Identifier.fromNamespaceAndPath("minecraft", "block/water_still");
-		} else if (fluid == Fluids.LAVA || fluid == Fluids.FLOWING_LAVA) {
+		} else if (fluid == Fluids.LAVA) {
 			fallback = Identifier.fromNamespaceAndPath("minecraft", "block/lava_still");
 		} else {
 			fallback = SophisticatedCore.getRL("block/xp_still");

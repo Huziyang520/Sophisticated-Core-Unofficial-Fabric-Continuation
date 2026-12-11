@@ -17,6 +17,9 @@ import net.minecraft.client.input.KeyEvent;
 
 public class TextBox extends WidgetBase {
 	private final EditBox editBox;
+	private int textColor = 0xE0E0E0;
+	private Consumer<String> responder;
+	private boolean editable = true;
 	@Nullable
 	private String unfocusedEmptyHint = null;
 
@@ -35,11 +38,11 @@ public class TextBox extends WidgetBase {
 		Matrix3x2fStack poseStack = guiGraphics.pose();
 		poseStack.pushMatrix();
 		guiGraphics.nextStratum();
-		editBox.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+		editBox.extractRenderState(guiGraphics);
 		if (editBox.getValue().isEmpty() && unfocusedEmptyHint != null && !editBox.isFocused()) {
 			int x = editBox.getX() + editBox.getWidth() / 2 + 2/* editBox.isBordered() ? editBox.getX() + 4 : editBox.getX()*/;
 			int y = editBox.isBordered() ? editBox.getY() + (editBox.getHeight() - 8) / 2 : editBox.getY();
-			guiGraphics.centeredText(this.font, unfocusedEmptyHint, x, y, editBox.textColor);
+			guiGraphics.centeredText(this.font, unfocusedEmptyHint, x, y, textColor);
 		}
 		poseStack.popMatrix();
 	}
@@ -94,13 +97,13 @@ public class TextBox extends WidgetBase {
 	}
 
 	public void setValueWithoutNotification(String value) {
-		Consumer<String> temp = editBox.responder;
 		editBox.setResponder(null);
 		editBox.setValue(value);
-		editBox.setResponder(temp);
+		editBox.setResponder(responder);
 	}
 
 	public void setTextColor(int color) {
+		textColor = color;
 		editBox.setTextColor(color);
 	}
 
@@ -127,15 +130,17 @@ public class TextBox extends WidgetBase {
 	}
 
 	public void setResponder(Consumer<String> responder) {
+		this.responder = responder;
 		editBox.setResponder(responder);
 	}
 
 	public void setEditable(boolean editable) {
+		this.editable = editable;
 		editBox.setEditable(editable);
 	}
 
 	public boolean isEditable() {
-		return editBox.isEditable();
+		return editable;
 	}
 
 	public void setUnfocusedEmptyHint(String hint) {

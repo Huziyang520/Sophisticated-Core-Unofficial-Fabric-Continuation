@@ -9,7 +9,7 @@ buildscript {
 
 plugins {
     id 'idea'
-    id 'net.fabricmc.fabric-loom' version '1.17.21'
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
     id 'maven-publish'
     id "net.darkhax.curseforgegradle" version "1.1.15"
     id "com.modrinth.minotaur" version "2.+"
@@ -72,6 +72,12 @@ fabricApi {
         setModId(project.mod_id)
         setOutputDirectory(getProject().file("src/generated/resources")) // Set output directory to the same as the forge version
     }
+}
+
+// Compiling against a recipe viewer that has no build for this Minecraft version would only ever fail,
+// so the compat package is dropped from the source set together with its dependency above.
+if (project.rei_version == "none") {
+    sourceSets.main.java.exclude("net/p3pp3rf1y/sophisticatedcore/compat/rei/**")
 }
 
 loom {
@@ -160,10 +166,12 @@ dependencies {
 
     // JEI
     compileOnly("mezz.jei:jei-$minecraft_version-fabric:$jei_version")
-    // REI
-    compileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:$rei_version")
-    compileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:$rei_version")
-    compileOnly("me.shedaniel:RoughlyEnoughItems-fabric:${project.rei_version}")
+    // REI: no build exists for every Minecraft version, so the compat package follows this flag.
+    if (project.rei_version != "none") {
+        compileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:$rei_version")
+        compileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:$rei_version")
+        compileOnly("me.shedaniel:RoughlyEnoughItems-fabric:${project.rei_version}")
+    }
 
     implementation("fuzs.forgeconfigapiport:forgeconfigapiport-fabric:$project.forge_config_api_port_version")
 
@@ -171,7 +179,10 @@ dependencies {
     compileOnly("com.terraformersmc:modmenu:$project.modmenu_version")
 
     compileOnly("maven.modrinth:jade:${project.jade_version}")
-    compileOnly("maven.modrinth:litematica:${project.litematica_version}")
+    // Litematica is not published to the Modrinth maven under a resolvable artifact name for every version.
+    if (project.litematica_version != "none") {
+        compileOnly("maven.modrinth:litematica:${project.litematica_version}")
+    }
     compileOnly("maven.modrinth:crafting-tweaks:${project.crafting_tweaks_version}")
     compileOnly("maven.modrinth:balm:${project.balm_version}")
 
