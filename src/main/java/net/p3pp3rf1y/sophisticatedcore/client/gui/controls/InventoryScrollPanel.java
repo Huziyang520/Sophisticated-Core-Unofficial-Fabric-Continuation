@@ -3,6 +3,7 @@ package net.p3pp3rf1y.sophisticatedcore.client.gui.controls;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -80,13 +81,15 @@ public class InventoryScrollPanel extends ScrollPanel {
 
 		int getLeftX();
 
+		void setSlotPosition(Slot slot, int x, int y);
+
 		Slot getSlot(int slotIndex);
 
 		Predicate<ItemStack> getStackFilter();
 	}
 
 	@Override
-	public NarrationPriority narrationPriority() {
+	public NarrationPriority narrationPriority(NarrationTrigger narrationTrigger) {
 		return NarrationPriority.NONE;
 	}
 
@@ -146,8 +149,7 @@ public class InventoryScrollPanel extends ScrollPanel {
 			} else {
 				visibleSlotsCount++;
 			}
-			screen.getSlot(i).y = newY;
-			screen.getSlot(i).x = newX;
+			screen.setSlotPosition(screen.getSlot(i), newX, newY);
 		}
 	}
 }

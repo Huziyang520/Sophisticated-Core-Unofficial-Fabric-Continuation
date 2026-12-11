@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.upgrades;
 
+import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.SlotPositions;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -67,7 +69,7 @@ public abstract class FilterLogicControlBase<F extends FilterLogic, S extends Sl
 					button -> {
 						PrimaryMatch next = container.getPrimaryMatch().next();
 						if (next == PrimaryMatch.TAGS) {
-							container.getFilterSlots().forEach(slot -> slot.x = StorageScreenBase.DISABLED_SLOT_X_POS);
+							container.getFilterSlots().forEach(slot -> SlotPositions.setX(slot, StorageScreenBase.DISABLED_SLOT_X_POS));
 							onTagsMatchSelected();
 						}
 						container.setPrimaryMatch(next);
@@ -254,17 +256,17 @@ public abstract class FilterLogicControlBase<F extends FilterLogic, S extends Sl
 	public void moveSlotsToView() {
 		if (container.getPrimaryMatch() == PrimaryMatch.TAGS) {
 			Slot slot = container.getTagSelectionSlot();
-			slot.x = x - screen.sophisticatedCore_getGuiLeft() + 1;
-			slot.y = y - screen.sophisticatedCore_getGuiTop() + tagButtonsYOffset + 1;
-			container.getFilterSlots().forEach(s -> s.x = StorageScreenBase.DISABLED_SLOT_X_POS);
+			SlotPositions.setX(slot, x - screen.sophisticatedCore_getGuiLeft() + 1);
+			SlotPositions.setY(slot, y - screen.sophisticatedCore_getGuiTop() + tagButtonsYOffset + 1);
+			container.getFilterSlots().forEach(s -> SlotPositions.setX(s, StorageScreenBase.DISABLED_SLOT_X_POS));
 		} else {
 			int upgradeSlotNumber = 0;
 			for (S slot : container.getFilterSlots()) {
-				slot.x = x - screen.sophisticatedCore_getGuiLeft() + 1 + (upgradeSlotNumber % slotsPerRow) * 18;
-				slot.y = y - screen.sophisticatedCore_getGuiTop() + slotsTopYOffset + 1 + (upgradeSlotNumber / slotsPerRow) * 18;
+				SlotPositions.setX(slot, x - screen.sophisticatedCore_getGuiLeft() + 1 + (upgradeSlotNumber % slotsPerRow) * 18);
+				SlotPositions.setY(slot, y - screen.sophisticatedCore_getGuiTop() + slotsTopYOffset + 1 + (upgradeSlotNumber / slotsPerRow) * 18);
 				upgradeSlotNumber++;
 			}
-			container.getTagSelectionSlot().x = StorageScreenBase.DISABLED_SLOT_X_POS;
+			SlotPositions.setX(container.getTagSelectionSlot(), StorageScreenBase.DISABLED_SLOT_X_POS);
 		}
 	}
 

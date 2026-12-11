@@ -17,6 +17,7 @@ import net.minecraft.client.gui.screens.Screen;
 import java.util.Collections;
 import java.util.List;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.GuiHelper;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.MouseButtons;
 
 /**
@@ -259,7 +260,10 @@ public abstract class ScrollPanel extends AbstractContainerEventHandler implemen
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = GuiHelper.getMouseX();
+		int mouseY = GuiHelper.getMouseY();
+		float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		graphics.enableScissor(left, top, right, bottom);
 
 		drawBackground(graphics, partialTick);

@@ -276,14 +276,14 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 	private Slot addStorageItemSafeSlot(Inventory playerInventory, int slotIndex, int storageItemSlotIndex, boolean shouldLockStorageItemSlot) {
 		Slot slot;
 		if (shouldLockStorageItemSlot && slotIndex == storageItemSlotIndex) {
-			slot = new Slot(playerInventory, slotIndex, 0, 0) {
+			slot = new Slot(playerInventory, slotIndex, 0, 0, Slot.Section.INVENTORY) {
 				@Override
 				public boolean mayPickup(Player playerIn) {
 					return false;
 				}
 			};
 		} else {
-			slot = new Slot(playerInventory, slotIndex, 0, 0);
+			slot = new Slot(playerInventory, slotIndex, 0, 0, Slot.Section.INVENTORY);
 		}
 
 		return addSlot(slot);

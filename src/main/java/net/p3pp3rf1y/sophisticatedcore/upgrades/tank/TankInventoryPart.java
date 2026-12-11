@@ -107,7 +107,7 @@ public class TankInventoryPart extends UpgradeInventoryPartBase<TankUpgradeConta
 
 	private MutableComponent getContentsTooltip(FluidStack contents, long capacity) {
 		//noinspection deprecation
-		if (contents.getFluid().is(ModFluids.EXPERIENCE_TAG)) {
+		if (contents.getFluid().builtInRegistryHolder().is(ModFluids.EXPERIENCE_TAG)) {
 			double contentsLevels = XpHelper.getLevelsForExperience(XpHelper.liquidToExperiencePoints(contents.getAmount()));
 			double tankCapacityLevels = XpHelper.getLevelsForExperience(XpHelper.liquidToExperiencePoints(capacity));
 

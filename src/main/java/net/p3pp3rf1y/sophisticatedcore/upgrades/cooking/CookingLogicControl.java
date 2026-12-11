@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.upgrades.cooking;
 
+import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.SlotPositions;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -58,8 +60,8 @@ public class CookingLogicControl<T extends AbstractCookingRecipe> extends Compos
 	}
 
 	private void positionSlot(Slot slot, int screenGuiLeft, int screenGuiTop, int xOffset, int yOffset) {
-		slot.x = x - screenGuiLeft + xOffset;
-		slot.y = y - screenGuiTop + yOffset;
+		SlotPositions.setX(slot, x - screenGuiLeft + xOffset);
+		SlotPositions.setY(slot, y - screenGuiTop + yOffset);
 	}
 
 	@Override

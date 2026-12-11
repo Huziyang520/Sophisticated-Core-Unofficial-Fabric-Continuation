@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.upgrades.stonecutter;
 
+import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.SlotPositions;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -47,11 +49,11 @@ public class StonecutterRecipeControl extends WidgetBase {
 
 	public void moveSlotsToView() {
 		Slot inputSlot = container.getInputSlot();
-		inputSlot.x = x + getCenteredX(16) - screen.sophisticatedCore_getGuiLeft();
-		inputSlot.y = y - screen.sophisticatedCore_getGuiTop() + 1;
+		SlotPositions.setX(inputSlot, x + getCenteredX(16) - screen.sophisticatedCore_getGuiLeft());
+		SlotPositions.setY(inputSlot, y - screen.sophisticatedCore_getGuiTop() + 1);
 		Slot outputSlot = container.getOutputSlot();
-		outputSlot.x = x + getCenteredX(16) - screen.sophisticatedCore_getGuiLeft();
-		outputSlot.y = inputSlot.y + INPUT_SLOT_HEIGHT + SPACING + LIST_BACKGROUND.getHeight() + SPACING + 4;
+		SlotPositions.setX(outputSlot, x + getCenteredX(16) - screen.sophisticatedCore_getGuiLeft());
+		SlotPositions.setY(outputSlot, SlotPositions.y(inputSlot) + INPUT_SLOT_HEIGHT + SPACING + LIST_BACKGROUND.getHeight() + SPACING + 4);
 	}
 
 	@Override
@@ -166,7 +168,7 @@ public class StonecutterRecipeControl extends WidgetBase {
 				double relativeX = mouseX - (listInnerLeftX + visibleRecipeIndex % 4 * 16);
 				double relativeY = mouseY - (listInnerTopY + Math.floorDiv(visibleRecipeIndex, 4) * 18);
 				if (relativeX >= 0.0D && relativeY >= 0.0D && relativeX < 16.0D && relativeY < 18.0D && container.selectRecipe(recipeIndex)) {
-					Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_STONECUTTER_SELECT_RECIPE, 1.0F));
+					Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_STONECUTTER_SELECT_RECIPE));
 					return true;
 				}
 			}
@@ -190,7 +192,7 @@ public class StonecutterRecipeControl extends WidgetBase {
 			int listTopY = y + LIST_Y_OFFSET;
 			int listBottomY = listTopY + 54;
 			sliderProgress = ((float) mouseY - listTopY - 7.5F) / ((listBottomY - listTopY) - 15.0F);
-			sliderProgress = Mth.clamp(sliderProgress, 0.0F, 1.0F);
+			sliderProgress = Math.max(0.0F, Math.min(1.0F, sliderProgress));
 			recipeIndexOffset = (int) ((sliderProgress * getHiddenRows()) + 0.5D) * 4;
 			return true;
 		} else {
@@ -209,7 +211,7 @@ public class StonecutterRecipeControl extends WidgetBase {
 	private void scrollRecipesByDelta(double delta) {
 		int i = getHiddenRows();
 		sliderProgress = (float) (sliderProgress - delta / i);
-		sliderProgress = Mth.clamp(sliderProgress, 0.0F, 1.0F);
+		sliderProgress = Math.max(0.0F, Math.min(1.0F, sliderProgress));
 		recipeIndexOffset = (int) (sliderProgress * i + 0.5D) * 4;
 	}
 

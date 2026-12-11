@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.client;
 
+import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.SlotPositions;
+
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -23,6 +25,7 @@ import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import net.p3pp3rf1y.sophisticatedcore.SophisticatedCore;
 import net.p3pp3rf1y.sophisticatedcore.api.IStashStorageItem;
+import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.GuiHelper;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.TranslationHelper;
 import net.p3pp3rf1y.sophisticatedcore.client.init.ModParticles;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase;
@@ -61,7 +64,9 @@ public class ClientEventHandler implements ClientModInitializer {
 		});
 	}
 
-	private static void onDrawScreen(Screen screen, GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float tickDelta) {
+	private static void onDrawScreen(Screen screen, GuiGraphicsExtractor guiGraphics) {
+		int mouseX = GuiHelper.getMouseX();
+		int mouseY = GuiHelper.getMouseY();
 		Minecraft mc = Minecraft.getInstance();
 		Screen gui = mc.gui.screen();
 		if (!(gui instanceof AbstractContainerScreen<?> containerGui) || gui instanceof CreativeModeInventoryScreen || mc.player == null) {
@@ -94,8 +99,8 @@ public class ClientEventHandler implements ClientModInitializer {
 	}
 
 	private static void renderStashSign(Minecraft mc, AbstractContainerScreen<?> containerGui, GuiGraphicsExtractor guiGraphics, Slot s, ItemStack stack, IStashStorageItem.StashResult stashResult) {
-		int x = containerGui.sophisticatedCore_getGuiLeft() + s.x;
-		int y = containerGui.sophisticatedCore_getGuiTop() + s.y;
+		int x = containerGui.sophisticatedCore_getGuiLeft() + SlotPositions.x(s);
+		int y = containerGui.sophisticatedCore_getGuiTop() + SlotPositions.y(s);
 
 		Matrix3x2fStack poseStack = guiGraphics.pose();
 		poseStack.pushMatrix();
@@ -152,7 +157,7 @@ public class ClientEventHandler implements ClientModInitializer {
 
 	private static void registerFluidClientExtension() {
 		// 26.3 bakes fluid sprites from FluidStateModelSet, which only knows the four vanilla fluids.
-		FluidRenderingRegistry.register(XP_STILL.get(), XP_FLOWING.get(), new FluidModel.Unbaked(
+		FluidRenderingRegistry.register(XP_STILL.get(), new FluidModel.Unbaked(
 				new Material(SophisticatedCore.getRL("block/xp_still")),
 				new Material(SophisticatedCore.getRL("block/xp_flowing")),
 				null,

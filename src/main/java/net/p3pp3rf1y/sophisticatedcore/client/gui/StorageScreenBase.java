@@ -1,5 +1,11 @@
 package net.p3pp3rf1y.sophisticatedcore.client.gui;
 
+import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.SlotPositions;
+
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+
+import net.minecraft.util.CommonColors;
+
 import com.mojang.datafixers.util.Pair;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -56,8 +62,24 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	 */
 	protected int guiWidth;
 	protected int guiHeight;
+	/** 26.4 keeps no hovered slot in the base screen, so the mod's screens track the one they render. */
+	@Nullable
+	protected Slot hoveredSlot;
+	private final Set<Slot> quickCraftSlotSet = new LinkedHashSet<>();
+	@Override
+	public void setSlotPosition(Slot slot, int x, int y) {
+		SlotPositions.set(slot, x, y);
+	}
+
+	public int getSlotX(Slot slot) {
+		return SlotPositions.x(slot);
+	}
+
+	public int getSlotY(Slot slot) {
+		return SlotPositions.y(slot);
+	}
 	public static final int ERROR_BACKGROUND_COLOR = 0xF0100010;
-	public static final int ERROR_BORDER_COLOR = DyeColor.RED.getTextureDiffuseColor();
+	public static final int ERROR_BORDER_COLOR = CommonColors.TEXTURE_TINT_COLORS.pick(DyeColor.RED);
 	private static final int DISABLED_SLOT_COLOR = -1072689136;
 	private static final int UPGRADE_TOP_HEIGHT = 7;
 	private static final int UPGRADE_SLOT_HEIGHT = 16;
@@ -66,8 +88,8 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	public static final int DISABLED_SLOT_X_POS = -2000;
 	static final int SLOTS_Y_OFFSET = 17;
 	static final int SLOTS_X_OFFSET = 7;
-	public static final int ERROR_SLOT_COLOR = (DyeColor.RED.getTextureDiffuseColor() & 0x00_FFFFFF) | 0xAA000000;
-	private static final int ERROR_TEXT_COLOR = DyeColor.RED.getTextureDiffuseColor();
+	public static final int ERROR_SLOT_COLOR = (CommonColors.TEXTURE_TINT_COLORS.pick(DyeColor.RED) & 0x00_FFFFFF) | 0xAA000000;
+	private static final int ERROR_TEXT_COLOR = CommonColors.TEXTURE_TINT_COLORS.pick(DyeColor.RED);
 	public static final int HEIGHT_WITHOUT_STORAGE_SLOTS = 114;
 
 	private UpgradeSettingsTabControl settingsTabControl;
@@ -121,6 +143,13 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	public void resize(int width, int height) {
 		updateDimensionsAndSlotPositions(height);
 		super.resize(width, height);
+		applyScreenPositions();
+	}
+
+	/** The base screen's image size no longer tracks the storage size, so the origin is derived from it. */
+	private void applyScreenPositions() {
+		leftPos = (width - guiWidth) / 2;
+		topPos = (height - guiHeight) / 2;
 	}
 
 	private void updateDimensionsAndSlotPositions(int height) {
@@ -135,8 +164,6 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 			guiWidth += 6;
 		}
 		guiHeight = newImageHeight;
-		imageWidth = guiWidth;
-		imageHeight = guiHeight;
 		inventoryLabelY = guiHeight - 94;
 		inventoryLabelX = 8 + storageBackgroundProperties.getPlayerInventoryXOffset();
 		updatePlayerSlotsPositions();
@@ -157,7 +184,7 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		int yPosition = 6;
 		for (int slotIndex = 0; slotIndex < numberOfUpgradeSlots; slotIndex++) {
 			Slot slot = getMenu().getSlot(getMenu().getFirstUpgradeSlot() + slotIndex);
-			slot.y = yPosition;
+			setSlotPosition(slot, getSlotX(slot), yPosition);
 			yPosition += UPGRADE_SLOT_HEIGHT;
 		}
 	}
@@ -173,14 +200,14 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 			slotIndex++;
 
 			if (stackFilter.test(slot.getItem())) {
-				slot.x = 8 + lineIndex * 18;
-				slot.y = yPosition;
+				setSlotPosition(slot, 8 + lineIndex * 18, getSlotY(slot));
+				setSlotPosition(slot, getSlotX(slot), yPosition);
 				visibleSlotsCount++;
 				if (visibleSlotsCount % getSlotsOnLine() == 0) {
 					yPosition += 18;
 				}
 			} else {
-				slot.x = DISABLED_SLOT_X_POS;
+				setSlotPosition(slot, DISABLED_SLOT_X_POS, getSlotY(slot));
 			}
 
 		}
@@ -201,8 +228,8 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 				int slotIndex = j + i * 9;
 				int xPosition = playerInventoryXOffset + 8 + j * 18;
 				Slot slot = getMenu().getSlot(getMenu().getInventorySlotsSize() - StorageContainerMenuBase.NUMBER_OF_PLAYER_SLOTS + slotIndex);
-				slot.x = xPosition;
-				slot.y = yPosition;
+				setSlotPosition(slot, xPosition, getSlotY(slot));
+				setSlotPosition(slot, getSlotX(slot), yPosition);
 			}
 			yPosition += 18;
 		}
@@ -212,8 +239,8 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		for (int slotIndex = 0; slotIndex < 9; ++slotIndex) {
 			int xPosition = playerInventoryXOffset + 8 + slotIndex * 18;
 			Slot slot = getMenu().getSlot(getMenu().getInventorySlotsSize() - StorageContainerMenuBase.NUMBER_OF_PLAYER_SLOTS + 3 * 9 + slotIndex);
-			slot.x = xPosition;
-			slot.y = yPosition;
+			setSlotPosition(slot, xPosition, getSlotY(slot));
+			setSlotPosition(slot, getSlotX(slot), yPosition);
 		}
 	}
 
@@ -450,19 +477,22 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
+	public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
 		if (searchBox != null) {
 			searchBox.updateAnimation();
 		}
 
-		super.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+		int mouseX = GuiHelper.getMouseX();
+		int mouseY = GuiHelper.getMouseY();
+		float partialTicks = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		super.extractRenderState(guiGraphics);
 
 		settingsTabControl.renderTooltip(this, guiGraphics, mouseX, mouseY);
 		if (sortButton != null && sortByButton != null) {
-			sortButton.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
-			sortByButton.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+			sortButton.extractRenderState(guiGraphics);
+			sortByButton.extractRenderState(guiGraphics);
 		}
-		upgradeSwitches.forEach(us -> us.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks));
+		upgradeSwitches.forEach(us -> us.extractRenderState(guiGraphics));
 		renderErrorOverlay(guiGraphics);
 		extractInventoryTooltip(guiGraphics, mouseX, mouseY);
 	}
@@ -503,8 +533,8 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 
 			if (isHovering(slot, mouseX, mouseY) && slot.isActive()) {
 				hoveredSlot = slot;
-				int l = slot.x;
-				int i1 = slot.y;
+				int l = getSlotX(slot);
+				int i1 = getSlotY(slot);
 				renderSlotHighlight(guiGraphics, l, i1, 0, getSlotColor(k));
 			}
 		}
@@ -519,7 +549,7 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 			if (!draggingItem.isEmpty() && isSplittingStack) {
 				itemstack = itemstack.copy();
 				itemstack.setCount(Mth.ceil(itemstack.getCount() / 2.0F));
-			} else if (isQuickCrafting && quickCraftSlots.size() > 1) {
+			} else if (isQuickCrafting() && quickCraftSlotSet.size() > 1) {
 				itemstack = itemstack.copy();
 				itemstack.setCount(quickCraftingRemainder);
 				if (itemstack.isEmpty()) {
@@ -535,13 +565,15 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	}*/
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+	protected void extractLabels(GuiGraphicsExtractor guiGraphics) {
+		int mouseX = GuiHelper.getMouseX();
+		int mouseY = GuiHelper.getMouseY();
 		// The unfolded search box covers the title line, so the title is skipped while it is open.
 		int titleLabelYBefore = titleLabelY;
 		if (searchBox != null && searchBox.isExpanded()) {
 			titleLabelY = -10000;
 		}
-		super.extractLabels(guiGraphics, mouseX, mouseY);
+		super.extractLabels(guiGraphics);
 		titleLabelY = titleLabelYBefore;
 		renderUpgradeInventoryParts(guiGraphics, mouseX, mouseY);
 		renderUpgradeSlots(guiGraphics, mouseX, mouseY);
@@ -565,7 +597,7 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 
 			if (canShowHover && isHovering(slot, mouseX, mouseY) && slot.isActive()) {
 				hoveredSlot = slot;
-				GuiHelper.renderSlotHighlight(guiGraphics, slot.x, slot.y, 0, sophisticatedCore_getSlotColor(slotId));
+				GuiHelper.renderSlotHighlight(guiGraphics, getSlotX(slot), getSlotY(slot), 0, sophisticatedCore_getSlotColor(slotId));
 			}
 		}
 	}
@@ -573,7 +605,7 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	private void renderUpgradeSlots(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
 		for (int slotId = 0; slotId < menu.upgradeSlots.size(); ++slotId) {
 			Slot slot = menu.upgradeSlots.get(slotId);
-			if (slot.x != DISABLED_SLOT_X_POS) {
+			if (getSlotX(slot) != DISABLED_SLOT_X_POS) {
 				extractSlot(guiGraphics, slot, mouseX, mouseY);
 				if (!slot.isActive()) {
 					renderSlotOverlay(guiGraphics, slot, DISABLED_SLOT_COLOR);
@@ -582,15 +614,14 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 
 			if (isHovering(slot, mouseX, mouseY) && slot.isActive()) {
 				hoveredSlot = slot;
-				GuiHelper.renderSlotHighlight(guiGraphics, slot.x, slot.y, 0, sophisticatedCore_getSlotColor(slotId));
+				GuiHelper.renderSlotHighlight(guiGraphics, getSlotX(slot), getSlotY(slot), 0, sophisticatedCore_getSlotColor(slotId));
 			}
 		}
 	}
 
-	@Override
 	public void extractSlot(GuiGraphicsExtractor guiGraphics, Slot slot, int mouseX, int mouseY) {
-		int i = slot.x;
-		int j = slot.y;
+		int i = getSlotX(slot);
+		int j = getSlotY(slot);
 		ItemStack stackToRender = slot.getItem();
 		boolean flag = false;
 		ItemStack carriedStack = getMenu().getCarried();
@@ -599,22 +630,22 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 			stackCountText = "∞";
 		}
 
-		if (isQuickCrafting && quickCraftSlots.contains(slot) && !carriedStack.isEmpty()) {
-			if (quickCraftSlots.size() == 1) {
+		if (isQuickCrafting() && quickCraftSlotSet.contains(slot) && !carriedStack.isEmpty()) {
+			if (quickCraftSlotSet.size() == 1) {
 				return;
 			}
 
 			if (StorageContainerMenuBase.canItemQuickReplace(slot, carriedStack) && menu.canDragTo(slot)) {
 				flag = true;
 				int slotStackCount = stackToRender.isEmpty() ? 0 : stackToRender.getCount();
-				int renderCount = StorageContainerMenuBase.getQuickCraftPlaceCount(slot, quickCraftSlots.size(), quickCraftingType, carriedStack) + slotStackCount;
+				int renderCount = StorageContainerMenuBase.getQuickCraftPlaceCount(slot, quickCraftSlotSet.size(), quickCraftingType, carriedStack) + slotStackCount;
 				int slotLimit = stackToRender.isEmpty() ? 64 : slot.getMaxStackSize(stackToRender);
 				if (renderCount > slotLimit) {
 					stackCountText = ChatFormatting.YELLOW + CountAbbreviator.abbreviate(slotLimit);
 				}
 				stackToRender = carriedStack.copyWithCount(renderCount);
 			} else {
-				quickCraftSlots.remove(slot);
+				quickCraftSlotSet.remove(slot);
 				recalculateQuickCraftRemaining();
 			}
 		}
@@ -663,13 +694,13 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		Identifier noItemIcon = slot.getNoItemIcon();
 		if (noItemIcon != null) {
 			// 26.3 resolves the no-item icon through the GUI atlas, which is also where third-party slots register theirs.
-			guiGraphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, noItemIcon, i, j, 16, 16);
+			guiGraphics.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, noItemIcon, i, j, 16, 16);
 		}
 	}
 
 	private void drawStackOverlay(GuiGraphicsExtractor guiGraphics, int x, int y) {
 		guiGraphics.pose().pushMatrix();
-		guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,GuiHelper.GUI_CONTROLS,x,y,77,0,16,16,256,256);
+		guiGraphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED,GuiHelper.GUI_CONTROLS,x,y,77,0,16,16,256,256);
 		guiGraphics.pose().popMatrix();
 	}
 
@@ -682,7 +713,7 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	}
 
 	private void renderSlotOverlay(GuiGraphicsExtractor guiGraphics, Slot slot, int slotColor, int yOffset, int height) {
-		renderOverlay(guiGraphics, slotColor, slot.x, slot.y + yOffset, 16, height);
+		renderOverlay(guiGraphics, slotColor, getSlotX(slot), getSlotY(slot) + yOffset, 16, height);
 	}
 
 	public void renderOverlay(GuiGraphicsExtractor guiGraphics, int slotColor, int xPos, int yPos, int width, int height) {
@@ -691,9 +722,12 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 
 	/** Tabs are drawn here, before the panel, so their 3px connector strip stays hidden behind it — as it was before the panel moved out of the content phase. */
 	@Override
-	public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
-		super.extractBackground(guiGraphics, mouseX, mouseY, partialTicks);
-		settingsTabControl.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+	public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+		int mouseX = GuiHelper.getMouseX();
+		int mouseY = GuiHelper.getMouseY();
+		float partialTicks = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		super.extractBackground(guiGraphics);
+		settingsTabControl.extractRenderState(guiGraphics);
 		int x = (width - guiWidth) / 2;
 		int y = (height - guiHeight) / 2;
 		drawInventoryBg(guiGraphics, x, y, storageBackgroundProperties.getTextureName());
@@ -705,7 +739,9 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	}
 
 	@Override
-	protected void extractSlots(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+	protected void extractSlots(GuiGraphicsExtractor guiGraphics) {
+		int mouseX = GuiHelper.getMouseX();
+		int mouseY = GuiHelper.getMouseY();
 		int playerSlotsStart = getMenu().getInventorySlotsSize() - StorageContainerMenuBase.NUMBER_OF_PLAYER_SLOTS;
 		for (int i = 0; i < StorageContainerMenuBase.NUMBER_OF_PLAYER_SLOTS; ++i) {
 			Slot slot = getMenu().getSlot(playerSlotsStart + i);
@@ -745,7 +781,7 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		inventoryParts.values().forEach(part -> part.renderTooltip(this, guiGraphics, x, y));
 		if (getMenu().getCarried().isEmpty() && hoveredSlot != null) {
 			if (hoveredSlot.hasItem()) {
-				super.extractTooltip(guiGraphics, x, y);
+				guiGraphics.setTooltipForNextFrame(font, getTooltipFromContainerItem(hoveredSlot.getItem()), Optional.empty(), x, y);
 			} else if (hoveredSlot instanceof INameableEmptySlot emptySlot && emptySlot.hasEmptyTooltip()) {
 				guiGraphics.setTooltipForNextFrame(font, Collections.singletonList(emptySlot.getEmptyTooltip()), Optional.empty(), x, y);
 			}
@@ -767,7 +803,6 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		}
 	}
 
-	@Override
 	protected List<Component> getTooltipFromContainerItem(ItemStack itemStack) {
 		List<Component> ret = getTooltipFromItem(minecraft, itemStack);
 		if (hoveredSlot != null && hoveredSlot instanceof StorageInventorySlot && hoveredSlot.getMaxStackSize() != itemStack.getMaxStackSize()) {
@@ -792,16 +827,16 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 
 		int heightWithoutBottom = getUpgradeHeightWithoutBottom();
 
-		guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,GUI_CONTROLS,leftPos - UPGRADE_INVENTORY_OFFSET,topPos,0,0,26,4,256,256);
-		guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,GUI_CONTROLS,leftPos - UPGRADE_INVENTORY_OFFSET,topPos + 4,0,4,25,heightWithoutBottom - 4,256,256);
-		guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,GUI_CONTROLS,leftPos - UPGRADE_INVENTORY_OFFSET,topPos + heightWithoutBottom,0,198,25,UPGRADE_BOTTOM_HEIGHT,256,256);
+		guiGraphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED,GUI_CONTROLS,leftPos - UPGRADE_INVENTORY_OFFSET,topPos,0,0,26,4,256,256);
+		guiGraphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED,GUI_CONTROLS,leftPos - UPGRADE_INVENTORY_OFFSET,topPos + 4,0,4,25,heightWithoutBottom - 4,256,256);
+		guiGraphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED,GUI_CONTROLS,leftPos - UPGRADE_INVENTORY_OFFSET,topPos + heightWithoutBottom,0,198,25,UPGRADE_BOTTOM_HEIGHT,256,256);
 
 		boolean previousHasSwitch = false;
 		for (int slot = 0; slot < numberOfUpgradeSlots; slot++) {
 			if (menu.canDisableUpgrade(slot)) {
 				int y = topPos + 5 + slot * UPGRADE_SLOT_HEIGHT + (previousHasSwitch ? 1 : 0);
 
-				guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,GUI_CONTROLS,leftPos - UPGRADE_INVENTORY_OFFSET - 4,y,0,204 + (previousHasSwitch ? 1 : 0),7,18 - (previousHasSwitch ? 1 : 0),256,256);
+				guiGraphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED,GUI_CONTROLS,leftPos - UPGRADE_INVENTORY_OFFSET - 4,y,0,204 + (previousHasSwitch ? 1 : 0),7,18 - (previousHasSwitch ? 1 : 0),256,256);
 				previousHasSwitch = true;
 			} else {
 				previousHasSwitch = false;
@@ -889,14 +924,18 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 				if (slotItem.getCount() > slotItem.getMaxStackSize()) {
 					PacketDistributor.sendToServer(new TransferFullSlotPayload(slot2.index));
 				} else {
-					slotClicked(slot2, slot2.index, button, ContainerInput.QUICK_MOVE);
+					handleSlotClick(slot2, slot2.index, button, ContainerInput.QUICK_MOVE);
 				}
 			}
 		}
 	}
 
 	@Override
-	protected void slotClicked(Slot slot, int slotNumber, int mouseButton, ContainerInput type) {
+	protected void slotClicked(SlotWidget slotWidget, int slotNumber, int mouseButton, ContainerInput type) {
+		handleSlotClick(slotWidget.slot(), slotNumber, mouseButton, type);
+	}
+
+	private void handleSlotClick(Slot slot, int slotNumber, int mouseButton, ContainerInput type) {
 		if (type == ContainerInput.PICKUP_ALL && !menu.getSlotUpgradeContainer(slot).map(c -> c.allowsPickupAll(slot)).orElse(true)) {
 			type = ContainerInput.PICKUP;
 		}
@@ -1003,13 +1042,13 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		}
 		Slot slot = sophisticatedCore_findSlot(mouseX, mouseY);
 		ItemStack itemstack = getMenu().getCarried();
-		if (isQuickCrafting) {
+		if (isQuickCrafting()) {
 			if (slot != null && !itemstack.isEmpty()
-					&& (itemstack.getCount() > quickCraftSlots.size() || quickCraftingType == 2)
+					&& (itemstack.getCount() > quickCraftSlotSet.size() || quickCraftingType == 2)
 					&& StorageContainerMenuBase.canItemQuickReplace(slot, itemstack) && slot.mayPlace(itemstack)
 					&& menu.canDragTo(slot)
 					&& isAllowedSlotCombination(slot, itemstack)) {
-				quickCraftSlots.add(slot);
+				quickCraftSlotSet.add(slot);
 				recalculateQuickCraftRemaining();
 			}
 			return true;
@@ -1019,16 +1058,16 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	}
 
 	private boolean isAllowedSlotCombination(Slot slot, ItemStack carried) {
-		if (quickCraftSlots.isEmpty() || !(carried.getItem() instanceof UpgradeItemBase<?> upgradeItem) || upgradeItem.getInventoryColumnsTaken() == 0) {
+		if (quickCraftSlotSet.isEmpty() || !(carried.getItem() instanceof UpgradeItemBase<?> upgradeItem) || upgradeItem.getInventoryColumnsTaken() == 0) {
 			return true;
 		}
-		return quickCraftSlots.contains(slot) || (!(quickCraftSlots.iterator().next() instanceof StorageContainerMenuBase.StorageUpgradeSlot) && !(slot instanceof StorageContainerMenuBase.StorageUpgradeSlot));
+		return quickCraftSlotSet.contains(slot) || (!(quickCraftSlotSet.iterator().next() instanceof StorageContainerMenuBase.StorageUpgradeSlot) && !(slot instanceof StorageContainerMenuBase.StorageUpgradeSlot));
 	}
 
 	@Override
-	protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeftIn, int guiTopIn) {
-		boolean outsideGui = mouseX < guiLeftIn || mouseY < guiTopIn
-				|| mouseX >= guiLeftIn + guiWidth || mouseY >= guiTopIn + guiHeight;
+	protected boolean hasClickedOutside(double mouseX, double mouseY) {
+		boolean outsideGui = mouseX < leftPos || mouseY < topPos
+				|| mouseX >= leftPos + guiWidth || mouseY >= topPos + guiHeight;
 		return outsideGui && hasClickedOutsideOfUpgradeSlots(mouseX, mouseY)
 				&& hasClickedOutsideOfUpgradeSettings(mouseX, mouseY);
 	}
@@ -1039,6 +1078,10 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 
 	private boolean hasClickedOutsideOfUpgradeSlots(double mouseX, double mouseY) {
 		return !getUpgradeSlotsRectangle().map(r -> r.contains((int) mouseX, (int) mouseY)).orElse(false);
+	}
+
+	public Slot sophisticatedCore_getHoveredSlot() {
+		return hoveredSlot;
 	}
 
 	public Optional<Rect2i> getUpgradeSlotsRectangle() {
@@ -1062,17 +1105,17 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	@Override
 	protected void recalculateQuickCraftRemaining() {
 		ItemStack carriedStack = getMenu().getCarried();
-		if (!carriedStack.isEmpty() && isQuickCrafting) {
+		if (!carriedStack.isEmpty() && isQuickCrafting()) {
 			if (quickCraftingType == 2) {
 				quickCraftingRemainder = carriedStack.getMaxStackSize();
 			} else {
 				quickCraftingRemainder = carriedStack.getCount();
 
-				for (Slot slot : quickCraftSlots) {
+				for (Slot slot : quickCraftSlotSet) {
 					ItemStack slotStack = slot.getItem();
 					int slotStackCount = slotStack.isEmpty() ? 0 : slotStack.getCount();
 					int maxStackSize = slot.getMaxStackSize(carriedStack);
-					int quickCraftPlaceCount = Math.min(StorageContainerMenuBase.getQuickCraftPlaceCount(slot, quickCraftSlots.size(), quickCraftingType, carriedStack) + slotStackCount, maxStackSize);
+					int quickCraftPlaceCount = Math.min(StorageContainerMenuBase.getQuickCraftPlaceCount(slot, quickCraftSlotSet.size(), quickCraftingType, carriedStack) + slotStackCount, maxStackSize);
 					quickCraftingRemainder -= quickCraftPlaceCount - slotStackCount;
 				}
 			}
@@ -1086,13 +1129,13 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 			poseStack.translate(sophisticatedCore_getGuiLeft(), sophisticatedCore_getGuiTop());
 			upgradeSlotChangeResult.errorUpgradeSlots().forEach(slotIndex -> {
 				Slot upgradeSlot = menu.getSlot(menu.getFirstUpgradeSlot() + slotIndex);
-				GuiHelper.renderSlotHighlight(guiGraphics, upgradeSlot.x, upgradeSlot.y, 0, ERROR_SLOT_COLOR);
+				GuiHelper.renderSlotHighlight(guiGraphics, getSlotX(upgradeSlot), getSlotY(upgradeSlot), 0, ERROR_SLOT_COLOR);
 			});
 			upgradeSlotChangeResult.errorInventorySlots().forEach(slotIndex -> {
 				Slot slot = menu.getSlot(slotIndex);
 				//noinspection ConstantConditions
 				if (slot != null) {
-					GuiHelper.renderSlotHighlight(guiGraphics, slot.x, slot.y, 0, ERROR_SLOT_COLOR);
+					GuiHelper.renderSlotHighlight(guiGraphics, getSlotX(slot), getSlotY(slot), 0, ERROR_SLOT_COLOR);
 				}
 			});
 			upgradeSlotChangeResult.errorInventoryParts().forEach(partIndex -> {
@@ -1157,9 +1200,8 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		return isHovering(slot, mouseX, mouseY);
 	}
 
-	@Override
 	public boolean isHovering(Slot slot, double mouseX, double mouseY) {
-		return super.isHovering(slot, mouseX, mouseY) && getUpgradeSettingsControl().slotIsNotCoveredAt(slot, mouseX, mouseY);
+		return isHovering(getSlotX(slot), getSlotY(slot), 16, 16, mouseX, mouseY) && getUpgradeSettingsControl().slotIsNotCoveredAt(slot, mouseX, mouseY);
 	}
 
 	@Override

@@ -24,7 +24,7 @@ public abstract class UpgradeSettingsTab<C extends UpgradeContainerBase<?, ?>> e
 	protected abstract void moveSlotsToTab();
 
 	protected void moveSlotsOutOfView() {
-		getContainer().getSlots().forEach(slot -> slot.x = StorageScreenBase.DISABLED_SLOT_X_POS);
+		getContainer().getSlots().forEach(slot -> screen.setSlotPosition(slot, StorageScreenBase.DISABLED_SLOT_X_POS, screen.getSlotY(slot)));
 	}
 
 	@Override

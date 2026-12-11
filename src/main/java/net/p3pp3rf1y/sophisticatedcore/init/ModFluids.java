@@ -7,6 +7,8 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributeHandler;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.CreativeModeTab;
@@ -27,8 +29,13 @@ public class ModFluids {
 	public static final TagKey<Fluid> EXPERIENCE_TAG = ConventionalFluidTags.EXPERIENCE;
 	public static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(Registries.FLUID, SophisticatedCore.MOD_ID);
 
-	public static final Supplier<FlowingFluid> XP_STILL = FLUIDS.register("xp_still", ExperienceFluid.Source::new);
-	public static final Supplier<FlowingFluid> XP_FLOWING = FLUIDS.register("xp_flowing", ExperienceFluid.Flowing::new);
+	public static final Supplier<FlowingFluid> XP_STILL = FLUIDS.register("xp_still", () -> new ExperienceFluid.Source(fluidProperties()));
+	public static final Supplier<FlowingFluid> XP_FLOWING = FLUIDS.register("xp_flowing", () -> new ExperienceFluid.Flowing(fluidProperties()));
+
+	/** 26.4 carries the bucket and pickup sound on the fluid properties instead of overridable methods. */
+	private static Fluid.Properties fluidProperties() {
+		return Fluid.Properties.of().bucketItem(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(SophisticatedCore.MOD_ID, "xp_bucket")));
+	}
 
 	public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, SophisticatedCore.MOD_ID);
 	public static final Supplier<Item> XP_BUCKET = ITEMS.register("xp_bucket", () -> new BucketItem(XP_STILL.get(), RegistryRegistrationContext.itemProperties().stacksTo(1)));

@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.client.gui;
 
+import net.minecraft.client.gui.narration.NarrationTrigger;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -48,11 +50,11 @@ public abstract class Tab extends CompositeWidgetBase<WidgetBase> {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
+	public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
 		if (!shouldRender.getAsBoolean()) {
 			return;
 		}
-		super.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+		super.extractRenderState(guiGraphics);
 	}
 
 	@Override
@@ -90,9 +92,9 @@ public abstract class Tab extends CompositeWidgetBase<WidgetBase> {
 		int halfHeight = height / 2;
 		int oddHeightAddition = height % 2;
 		int secondHalfHeight = halfHeight + oddHeightAddition;
-		guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,GuiHelper.GUI_CONTROLS,x,y,(float) TEXTURE_WIDTH - width,0,width,halfHeight,256,256);
-		guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,GuiHelper.GUI_CONTROLS,x,y + halfHeight,(float) TEXTURE_WIDTH - width,(float) TEXTURE_HEIGHT - secondHalfHeight,width,secondHalfHeight,256,256);
-		guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, GuiHelper.GUI_CONTROLS, x - 3, y, TEXTURE_WIDTH / 2, TEXTURE_HEIGHT - height, 3, height, 256, 256);
+		guiGraphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED,GuiHelper.GUI_CONTROLS,x,y,(float) TEXTURE_WIDTH - width,0,width,halfHeight,256,256);
+		guiGraphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED,GuiHelper.GUI_CONTROLS,x,y + halfHeight,(float) TEXTURE_WIDTH - width,(float) TEXTURE_HEIGHT - secondHalfHeight,width,secondHalfHeight,256,256);
+		guiGraphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, GuiHelper.GUI_CONTROLS, x - 3, y, TEXTURE_WIDTH / 2, TEXTURE_HEIGHT - height, 3, height, 256, 256);
 	}
 
 	protected boolean isClosedTooltipVisible(int mouseX, int mouseY) {
@@ -110,7 +112,7 @@ public abstract class Tab extends CompositeWidgetBase<WidgetBase> {
 	protected abstract void onTabIconClicked(int button);
 
 	@Override
-	public NarrationPriority narrationPriority() {
+	public NarrationPriority narrationPriority(NarrationTrigger narrationTrigger) {
 		return NarrationPriority.NONE;
 	}
 

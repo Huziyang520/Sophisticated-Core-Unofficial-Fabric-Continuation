@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.upgrades.crafting;
 
+import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.SlotPositions;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -120,8 +122,10 @@ public class CraftingUpgradeTab extends UpgradeSettingsTab<CraftingUpgradeContai
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
-		super.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+	public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+		int mouseX = GuiHelper.getMouseX();
+		int mouseY = GuiHelper.getMouseY();
+		super.extractRenderState(guiGraphics);
 		List<ItemStack> matchedCraftingResults = getContainer().getMatchedCraftingResults();
 		previousResultButton.setVisible(shouldShowResultSelection());
 		nextResultButton.setVisible(shouldShowResultSelection());
@@ -211,10 +215,10 @@ public class CraftingUpgradeTab extends UpgradeSettingsTab<CraftingUpgradeContai
 		int halfWidth = width / 2;
 		int halfHeight = height / 2;
 
-		guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,GUI_CONTROLS,resultListLeftX,resultListTopY,85,24,halfWidth,halfHeight,256,256);
-		guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,GUI_CONTROLS,resultListLeftX + halfWidth,resultListTopY,(float) 117 - halfWidth,24,halfWidth,halfHeight,256,256);
-		guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,GUI_CONTROLS,resultListLeftX,resultListTopY + halfHeight,85,(float) 56 - halfHeight,halfWidth,halfHeight,256,256);
-		guiGraphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,GUI_CONTROLS,resultListLeftX + halfWidth,resultListTopY + halfHeight,(float) 117 - halfWidth,(float) 56 - halfHeight,halfWidth,halfHeight,256,256);
+		guiGraphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED,GUI_CONTROLS,resultListLeftX,resultListTopY,85,24,halfWidth,halfHeight,256,256);
+		guiGraphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED,GUI_CONTROLS,resultListLeftX + halfWidth,resultListTopY,(float) 117 - halfWidth,24,halfWidth,halfHeight,256,256);
+		guiGraphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED,GUI_CONTROLS,resultListLeftX,resultListTopY + halfHeight,85,(float) 56 - halfHeight,halfWidth,halfHeight,256,256);
+		guiGraphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED,GUI_CONTROLS,resultListLeftX + halfWidth,resultListTopY + halfHeight,(float) 117 - halfWidth,(float) 56 - halfHeight,halfWidth,halfHeight,256,256);
 
 		GuiHelper.renderSlotsBackground(guiGraphics, resultListLeftX + RESULT_SELECTION_BORDER_WIDTH, resultListTopY + RESULT_SELECTION_BORDER_WIDTH, 3, matchedCraftingResults.size() / 3, matchedCraftingResults.size() % 3);
 	}
@@ -242,8 +246,8 @@ public class CraftingUpgradeTab extends UpgradeSettingsTab<CraftingUpgradeContai
 	protected void moveSlotsToTab() {
 		int slotNumber = 0;
 		for (Slot slot : getContainer().getSlots()) {
-			slot.x = x + 3 + craftingUIAddition.getWidth() - screen.sophisticatedCore_getGuiLeft() + 1 + (slotNumber % 3) * 18;
-			slot.y = y + 44 - screen.sophisticatedCore_getGuiTop() + 1 + (slotNumber / 3) * 18;
+			SlotPositions.setX(slot, x + 3 + craftingUIAddition.getWidth() - screen.sophisticatedCore_getGuiLeft() + 1 + (slotNumber % 3) * 18);
+			SlotPositions.setY(slot, y + 44 - screen.sophisticatedCore_getGuiTop() + 1 + (slotNumber / 3) * 18);
 			slotNumber++;
 			if (slotNumber >= 9) {
 				break;
@@ -251,8 +255,8 @@ public class CraftingUpgradeTab extends UpgradeSettingsTab<CraftingUpgradeContai
 		}
 
 		Slot craftingSlot = getContainer().getSlots().get(9);
-		craftingSlot.x = x + 3 + craftingUIAddition.getWidth() - screen.sophisticatedCore_getGuiLeft() + 19;
-		craftingSlot.y = y + 44 - screen.sophisticatedCore_getGuiTop() + 72;
+		SlotPositions.setX(craftingSlot, x + 3 + craftingUIAddition.getWidth() - screen.sophisticatedCore_getGuiLeft() + 19);
+		SlotPositions.setY(craftingSlot, y + 44 - screen.sophisticatedCore_getGuiTop() + 72);
 
 		craftingUIAddition.onCraftingSlotsDisplayed(getContainer().getSlots());
 	}

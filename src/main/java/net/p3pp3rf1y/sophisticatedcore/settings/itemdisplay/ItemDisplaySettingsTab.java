@@ -1,5 +1,9 @@
 package net.p3pp3rf1y.sophisticatedcore.settings.itemdisplay;
 
+import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.SlotPositions;
+
+import net.minecraft.util.CommonColors;
+
 import com.google.common.collect.ImmutableList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -83,10 +87,10 @@ public class ItemDisplaySettingsTab extends SettingsTab<ItemDisplaySettingsConta
 		if (templateLoadHovered) {
 			return getSettingsContainer().getSettingsContainer().getSelectedTemplatesCategory(ItemDisplaySettingsCategory.class)
 					.filter(c -> c.getSlots().contains(slotNumber))
-					.map(category -> category.getColor().getTextureDiffuseColor() & 0x00_FFFFFF | (80 << 24));
+					.map(category -> CommonColors.TEXTURE_TINT_COLORS.pick(category.getColor()) & 0x00_FFFFFF | (80 << 24));
 		}
 
-		return getSettingsContainer().isSlotSelected(slotNumber) ? Optional.of(getSettingsContainer().getColor().getTextureDiffuseColor() | (80 << 24)) : Optional.empty();
+		return getSettingsContainer().isSlotSelected(slotNumber) ? Optional.of(CommonColors.TEXTURE_TINT_COLORS.pick(getSettingsContainer().getColor()) | (80 << 24)) : Optional.empty();
 	}
 
 	@Override
@@ -108,7 +112,7 @@ public class ItemDisplaySettingsTab extends SettingsTab<ItemDisplaySettingsConta
 	public void renderExtra(GuiGraphicsExtractor guiGraphics, Slot slot) {
 		super.renderExtra(guiGraphics, slot);
 		if (isOpen && slot.index == currentSelectedSlot) {
-			GuiHelper.blit(guiGraphics, slot.x - 4, slot.y - 4, SLOT_SELECTION);
+			GuiHelper.blit(guiGraphics, SlotPositions.x(slot) - 4, SlotPositions.y(slot) - 4, SLOT_SELECTION);
 		}
 	}
 

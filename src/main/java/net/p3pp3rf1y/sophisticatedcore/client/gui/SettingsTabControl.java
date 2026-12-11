@@ -1,5 +1,7 @@
 package net.p3pp3rf1y.sophisticatedcore.client.gui;
 
+import net.minecraft.client.gui.narration.NarrationTrigger;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -54,13 +56,13 @@ public abstract class SettingsTabControl<C extends AbstractContainerScreen<?>, T
 		guiGraphics.nextStratum();
 		children.forEach(child -> {
 			if (child != openTab) {
-				child.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+				child.extractRenderState(guiGraphics);
 			}
 		});
 		pose.popMatrix();
 
 		if (openTab != null) {
-			openTab.extractRenderState(guiGraphics, mouseX, mouseY, partialTicks);
+			openTab.extractRenderState(guiGraphics);
 		}
 	}
 
@@ -126,7 +128,7 @@ public abstract class SettingsTabControl<C extends AbstractContainerScreen<?>, T
 	}
 
 	@Override
-	public NarrationPriority narrationPriority() {
+	public NarrationPriority narrationPriority(NarrationTrigger narrationTrigger) {
 		return NarrationPriority.NONE;
 	}
 
