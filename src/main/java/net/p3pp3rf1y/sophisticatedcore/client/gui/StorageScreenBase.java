@@ -98,7 +98,7 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	public static final int HEIGHT_WITHOUT_STORAGE_SLOTS = 114;
 
 	private UpgradeSettingsTabControl settingsTabControl;
-	private final int numberOfUpgradeSlots;
+	private int numberOfUpgradeSlots;
 	@Nullable
 	private Button sortButton = null;
 	@Nullable
@@ -126,6 +126,8 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	private boolean relayoutPending;
 	private boolean upgradeColumnCountSynced;
 	private int lastStorageSlotCount = -1;
+	private int layoutColumnsTaken;
+	private int lastUpgradeSlotCount = -1;
 
 	public static void setCraftingUIPart(ICraftingUIPart part) {
 		craftingUIPart = part;
@@ -160,6 +162,10 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	}
 
 	private void updateDimensionsAndSlotPositions(int height) {
+		// 布局按这一刻的列数算，并把这份值留给渲染用：列数刚变、布局还没重算的那一帧不能按新列数摆。
+		layoutColumnsTaken = getMenu().getColumnsTaken();
+		// 升级槽数在打开界面后才到齐（背包放地上首次打开时客户端菜单还没有升级槽），必须每帧重取。
+		numberOfUpgradeSlots = getMenu().getNumberOfUpgradeSlots();
 		int totalRows = getMenu().getNumberOfRows();
 		// 矮窗口兜底：行数被算成 0 时滚动面板高度也是 0，所有槽位都会被摆到屏幕外，界面看起来一格都没有。
 		int displayableNumberOfRows = totalRows <= 0 ? 0 : Math.min(Math.max(1, (height - HEIGHT_WITHOUT_STORAGE_SLOTS) / 18), totalRows);
@@ -419,7 +425,7 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 
 	public int getSlotsOnLine() {
 		// 升级占用的列多于背景列数时不能让这个值变成 0/负数，否则槽位布局会除零，整片格子消失。
-		return Math.max(1, storageBackgroundProperties.getSlotsOnLine() - getMenu().getColumnsTaken());
+		return Math.max(1, storageBackgroundProperties.getSlotsOnLine() - layoutColumnsTaken);
 	}
 
 	private void initUpgradeInventoryParts() {
@@ -443,6 +449,8 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	}
 
 	private void addUpgradeSwitches() {
+		// 升级变化时会再次调用，旧开关必须先摘掉，否则 children 里会残留上一次的开关（空槽边上留一个开关）。
+		upgradeSwitches.forEach(this::removeWidget);
 		upgradeSwitches.clear();
 		int switchTop = topPos + 8;
 		for (int slot = 0; slot < numberOfUpgradeSlots; slot++) {
@@ -1296,9 +1304,15 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		}
 		// 存储槽数变了（升级换列、服务端同步）就必须整表重建，否则新槽位没有对应 Slot，格子会缺一块。
 		int storageSlots = menu.getNumberOfStorageInventorySlots();
-		if (storageSlots > 0 && storageSlots != lastStorageSlotCount) {
-			lastStorageSlotCount = storageSlots;
+		if (storageSlots > 0 && menu.isStorageSlotTableOutOfSync()) {
+			// 只在真的错位时重建：点击里已经重建过的不再重复一遍，重复重建会让界面闪一下。
 			menu.refreshAllSlots();
+			relayoutPending = true;
+		}
+		lastStorageSlotCount = storageSlots;
+		int upgradeSlots = menu.getNumberOfUpgradeSlots();
+		if (upgradeSlots != lastUpgradeSlotCount) {
+			lastUpgradeSlotCount = upgradeSlots;
 			relayoutPending = true;
 		}
 		boolean settingsChanged = menu.detectSettingsChangeAndReload();
@@ -1312,9 +1326,13 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 				rebuildWidgets();
 			} else {
 				updateSlotWidgets();
+				updateInventoryScrollPanel();
 				initUpgradeInventoryParts();
+				addUpgradeSwitches();
 			}
 			initializing = false;
+			// 这次重排已经吸收了当前设置：把可能被置起的标记排空，避免下一帧又整屏重建一次（连续两帧重建就是闪烁）。
+			menu.detectSettingsChangeAndReload();
 		} else if (slotLayoutDirty) {
 			updateSlotWidgets();
 		}
