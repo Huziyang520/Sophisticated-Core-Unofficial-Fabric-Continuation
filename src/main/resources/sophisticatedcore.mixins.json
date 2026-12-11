@@ -35,7 +35,8 @@
     "client.TerrainParticleMixin",
     "client.TerrainParticleProviderMixin",
     "client.KeyboardHandlerMixin",
-    "client.MouseHandlerMixin"
+    "client.MouseHandlerMixin",
+    "client.MultiPlayerGameModeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
