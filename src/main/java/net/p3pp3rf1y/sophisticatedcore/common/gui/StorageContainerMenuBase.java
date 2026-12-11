@@ -81,7 +81,6 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 	private final Map<Integer, Pair<Identifier, Identifier>> emptySlotIcons = new HashMap<>();
 
 	private boolean slotsChangedSinceStartOfClick = false;
-	private boolean upgradeSlotsDirty;
 	private boolean tryingToMergeUpgrade = false;
 	private boolean initialBroadcast = true;
 	private ItemStack lastSyncedCarriedStack = ItemStack.EMPTY;
@@ -161,35 +160,6 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 	 */
 	public boolean isStorageSlotTableOutOfSync() {
 		return isClientSide() && realInventorySlots.size() != getNumberOfStorageInventorySlots() + NUMBER_OF_PLAYER_SLOTS;
-	}
-
-	/**
-	 * 服务端纠正升级槽后，把「升级占用的列数」拉回与槽内升级一致，撤销客户端先前的预测。
-	 */
-	public void resyncColumnsTaken() {
-		int columns = 0;
-		for (Slot upgradeSlot : upgradeSlots) {
-			if (upgradeSlot.getItem().getItem() instanceof IUpgradeItem<?> upgradeItem) {
-				columns += upgradeItem.getInventoryColumnsTaken();
-			}
-		}
-		int diff = columns - getColumnsTaken();
-		if (diff != 0) {
-			updateColumnsTaken(diff);
-		}
-	}
-
-	public boolean consumeUpgradeSlotsDirty() {
-		boolean dirty = upgradeSlotsDirty;
-		upgradeSlotsDirty = false;
-		return dirty;
-	}
-
-	/**
-	 * 服务端推来的升级槽变化要重建升级面板；只能在 tick 里调，包处理期间改槽位表会让同步循环越界。
-	 */
-	public void refreshUpgradeControl() {
-		reloadUpgradeControl();
 	}
 
 	public boolean isUpgradeColumnCountSynced() {
@@ -1810,7 +1780,6 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 
 		@Override
 		public void set(@NotNull ItemStack stack) {
-			boolean wasEmptyBefore = wasEmpty;
 			if (slotIndex < getItemHandler().getSlotCount()) {
 				super.set(stack);
 			}
@@ -1818,10 +1787,6 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 				remoteUpgradeSlots.set(slotIndex, stack);
 			}
 			wasEmpty = getItem().isEmpty();
-			// 客户端收到服务端纠正（装上/取下没被服务端接受）时，面板要跟着重建，否则页签与槽位表会一直多/少一块。
-			if (isClientSide() && !isUpdatingFromPacket && wasEmptyBefore != wasEmpty) {
-				upgradeSlotsDirty = true;
-			}
 		}
 
 		/**

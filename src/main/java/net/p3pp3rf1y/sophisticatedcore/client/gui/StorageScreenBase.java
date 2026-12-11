@@ -127,6 +127,7 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	private boolean upgradeColumnCountSynced;
 	private int layoutColumnsTaken;
 	private int lastUpgradeSlotCount = -1;
+	private int lastStorageSlotCount = -1;
 
 	public static void setCraftingUIPart(ICraftingUIPart part) {
 		craftingUIPart = part;
@@ -289,6 +290,7 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		// The base class centres by its own fixed image size, so the slot widgets have to be rebuilt on the mod's origin.
 		updateSlotWidgets();
 		upgradeColumnCountSynced = getMenu().isUpgradeColumnCountSynced();
+		lastStorageSlotCount = getMenu().getNumberOfStorageInventorySlots();
 		net.p3pp3rf1y.sophisticatedcore.compat.trashslot.TrashSlotCompat.clampToScreen(this, guiHeight);
 		updateInventoryScrollPanel();
 		craftingUIPart.setStorageScreen(this);
@@ -1077,6 +1079,15 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		if (event.isLeftMouse() || event.isRightMouse()) {
 			quickCraftSlotSet.clear();
 		}
+		// 26.4 的派发只问最上层那一个子控件，命中者返回 false 就整次点击作废：页签列/滚动面板盖住升级开关时
+		// 开关永远收不到点击。这里先按最上层优先把点击交给本模组的控件，再走父类。
+		List<? extends GuiEventListener> children = children();
+		for (int i = children.size() - 1; i >= 0; i--) {
+			GuiEventListener child = children.get(i);
+			if (child instanceof WidgetBase widget && widget.isMouseOver(mouseX, mouseY) && widget.mouseClicked(event, doubleClick)) {
+				return true;
+			}
+		}
 
 		return super.mouseClicked(event, doubleClick);
 	}
@@ -1294,17 +1305,14 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 			upgradeColumnCountSynced = columnsSynced;
 			relayoutPending = true;
 		}
-		// 服务端纠正过升级槽（装上/取下没被接受）时，升级面板要按新槽位表重建。
-		if (menu.consumeUpgradeSlotsDirty()) {
-			menu.refreshUpgradeControl();
-			menu.resyncColumnsTaken();
-			relayoutPending = true;
-		}
 		// 存储槽数变了（升级换列、服务端同步）就必须整表重建，否则新槽位没有对应 Slot，格子会缺一块。
 		int storageSlots = menu.getNumberOfStorageInventorySlots();
-		if (storageSlots > 0 && menu.isStorageSlotTableOutOfSync()) {
-			// 只在真的错位时重建：点击里已经重建过的不再重复一遍，重复重建会让界面闪一下。
-			menu.refreshAllSlots();
+		if (storageSlots > 0 && storageSlots != lastStorageSlotCount) {
+			// 只在槽数真的变了才核对一次槽位表：每帧核对会在 handler 与列数短暂不一致时每帧重建，界面会一直闪、按钮也点不动。
+			lastStorageSlotCount = storageSlots;
+			if (menu.isStorageSlotTableOutOfSync()) {
+				menu.refreshAllSlots();
+			}
 			relayoutPending = true;
 		}
 		int upgradeSlots = menu.getNumberOfUpgradeSlots();
