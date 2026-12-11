@@ -1023,6 +1023,10 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 	}
 
 	public void refreshAllSlots() {
+		// 升级槽的同步副本要跨重建保留：清空后客户端会先按空槽渲染一帧，刚装上或刚取下的升级图标会闪一下。
+		NonNullList<ItemStack> previousRemoteUpgradeSlots = NonNullList.create();
+		previousRemoteUpgradeSlots.addAll(remoteUpgradeSlots);
+
 		slots.clear();
 		lastSlots.clear();
 		remoteSlots.clear();
@@ -1035,6 +1039,9 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 		upgradeContainers.clear();
 
 		initSlotsAndContainers(player, storageItemSlotIndex, shouldLockStorageItemSlot);
+		for (int i = 0; i < Math.min(previousRemoteUpgradeSlots.size(), remoteUpgradeSlots.size()); i++) {
+			remoteUpgradeSlots.set(i, previousRemoteUpgradeSlots.get(i));
+		}
 		slotsChangedSinceStartOfClick = true;
 	}
 
