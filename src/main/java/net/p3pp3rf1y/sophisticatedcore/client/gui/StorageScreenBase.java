@@ -1291,6 +1291,7 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		// 服务端纠正过升级槽（装上/取下没被接受）时，升级面板要按新槽位表重建。
 		if (menu.consumeUpgradeSlotsDirty()) {
 			menu.refreshUpgradeControl();
+			menu.resyncColumnsTaken();
 			relayoutPending = true;
 		}
 		// 存储槽数变了（升级换列、服务端同步）就必须整表重建，否则新槽位没有对应 Slot，格子会缺一块。

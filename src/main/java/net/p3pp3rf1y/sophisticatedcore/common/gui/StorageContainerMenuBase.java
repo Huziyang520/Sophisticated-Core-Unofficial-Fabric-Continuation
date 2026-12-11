@@ -163,6 +163,22 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 		return isClientSide() && realInventorySlots.size() != getNumberOfStorageInventorySlots() + NUMBER_OF_PLAYER_SLOTS;
 	}
 
+	/**
+	 * 服务端纠正升级槽后，把「升级占用的列数」拉回与槽内升级一致，撤销客户端先前的预测。
+	 */
+	public void resyncColumnsTaken() {
+		int columns = 0;
+		for (Slot upgradeSlot : upgradeSlots) {
+			if (upgradeSlot.getItem().getItem() instanceof IUpgradeItem<?> upgradeItem) {
+				columns += upgradeItem.getInventoryColumnsTaken();
+			}
+		}
+		int diff = columns - getColumnsTaken();
+		if (diff != 0) {
+			updateColumnsTaken(diff);
+		}
+	}
+
 	public boolean consumeUpgradeSlotsDirty() {
 		boolean dirty = upgradeSlotsDirty;
 		upgradeSlotsDirty = false;
