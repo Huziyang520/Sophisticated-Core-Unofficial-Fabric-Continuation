@@ -156,6 +156,13 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 	/**
 	 * 客户端“每级升级占用的列数”要等升级槽物品与 wrapper 同步都到位才算准，中间按这段列数摆面板会压到存储格和标题上。
 	 */
+	/**
+	 * 客户端槽位表与 wrapper 的槽数不一致（升级换列、同步晚到）时，点击索引会落到别的槽位上。
+	 */
+	public boolean isStorageSlotTableOutOfSync() {
+		return isClientSide() && realInventorySlots.size() != getNumberOfStorageInventorySlots() + NUMBER_OF_PLAYER_SLOTS;
+	}
+
 	public boolean consumeUpgradeSlotsDirty() {
 		boolean dirty = upgradeSlotsDirty;
 		upgradeSlotsDirty = false;
@@ -439,6 +446,9 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 			// 客户端可能已经本地预测过这次点击；服务端没按它执行时把槽位和光标回推一次，免得留下幽灵物品。
 			if (!player.level().isClientSide()) {
 				forceSyncSlot(slot);
+				if (storageItemSlotNumber >= 0 && storageItemSlotNumber < getInventorySlotsSize()) {
+					forceSyncSlot(getSlot(storageItemSlotNumber));
+				}
 				if (synchronizer != null) {
 					synchronizer.sendCarriedChange(this, getCarried().copy());
 				}
@@ -1026,7 +1036,7 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 		return OptionalInt.empty();
 	}
 
-	private void refreshAllSlots() {
+	public void refreshAllSlots() {
 		slots.clear();
 		lastSlots.clear();
 		remoteSlots.clear();
@@ -1862,12 +1872,7 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 			if (!super.mayPickup(player) || getItem().isEmpty() || !(getItem().getItem() instanceof IUpgradeItem<?> upgradeItem)) {
 				return false;
 			}
-			// 客户端没有完整存储数据，判不了能否取下；本地不预测，等服务端结果回同步，免得留下幽灵物品。
-			if (player.level().isClientSide()) {
-				return false;
-			}
-
-			UpgradeSlotChangeResult result = upgradeItem.canRemoveUpgradeFrom(storageWrapper, false, player);
+			UpgradeSlotChangeResult result = upgradeItem.canRemoveUpgradeFrom(storageWrapper, player.level().isClientSide(), player);
 			updateSlotChangeError(result);
 			return result.successful();
 		}

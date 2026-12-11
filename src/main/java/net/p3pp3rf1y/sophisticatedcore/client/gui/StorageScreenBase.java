@@ -125,6 +125,7 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	private boolean initializing = true;
 	private boolean relayoutPending;
 	private boolean upgradeColumnCountSynced;
+	private int lastStorageSlotCount = -1;
 
 	public static void setCraftingUIPart(ICraftingUIPart part) {
 		craftingUIPart = part;
@@ -283,6 +284,7 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		// The base class centres by its own fixed image size, so the slot widgets have to be rebuilt on the mod's origin.
 		updateSlotWidgets();
 		upgradeColumnCountSynced = getMenu().isUpgradeColumnCountSynced();
+		lastStorageSlotCount = getMenu().getNumberOfStorageInventorySlots();
 		net.p3pp3rf1y.sophisticatedcore.compat.trashslot.TrashSlotCompat.clampToScreen(this, guiHeight);
 		updateInventoryScrollPanel();
 		craftingUIPart.setStorageScreen(this);
@@ -1291,12 +1293,26 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 			menu.refreshUpgradeControl();
 			relayoutPending = true;
 		}
+		// 存储槽数变了（升级换列、服务端同步）就必须整表重建，否则新槽位没有对应 Slot，格子会缺一块。
+		int storageSlots = menu.getNumberOfStorageInventorySlots();
+		if (storageSlots > 0 && storageSlots != lastStorageSlotCount) {
+			lastStorageSlotCount = storageSlots;
+			menu.refreshAllSlots();
+			relayoutPending = true;
+		}
 		boolean settingsChanged = menu.detectSettingsChangeAndReload();
 		if (settingsChanged || relayoutPending) {
 			relayoutPending = false;
+			int previousWidth = guiWidth;
+			int previousHeight = guiHeight;
 			initializing = true;
 			updateDimensionsAndSlotPositions(height);
-			rebuildWidgets();
+			if (guiWidth != previousWidth || guiHeight != previousHeight) {
+				rebuildWidgets();
+			} else {
+				updateSlotWidgets();
+				initUpgradeInventoryParts();
+			}
 			initializing = false;
 		} else if (slotLayoutDirty) {
 			updateSlotWidgets();
