@@ -81,6 +81,7 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 	private final Map<Integer, Pair<Identifier, Identifier>> emptySlotIcons = new HashMap<>();
 
 	private boolean slotsChangedSinceStartOfClick = false;
+	private boolean upgradeSlotsDirty;
 	private boolean tryingToMergeUpgrade = false;
 	private boolean initialBroadcast = true;
 	private ItemStack lastSyncedCarriedStack = ItemStack.EMPTY;
@@ -150,6 +151,32 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 
 	public int getColumnsTaken() {
 		return storageWrapper.getColumnsTaken();
+	}
+
+	/**
+	 * 客户端“每级升级占用的列数”要等升级槽物品与 wrapper 同步都到位才算准，中间按这段列数摆面板会压到存储格和标题上。
+	 */
+	public boolean consumeUpgradeSlotsDirty() {
+		boolean dirty = upgradeSlotsDirty;
+		upgradeSlotsDirty = false;
+		return dirty;
+	}
+
+	/**
+	 * 服务端推来的升级槽变化要重建升级面板；只能在 tick 里调，包处理期间改槽位表会让同步循环越界。
+	 */
+	public void refreshUpgradeControl() {
+		reloadUpgradeControl();
+	}
+
+	public boolean isUpgradeColumnCountSynced() {
+		int columnsTaken = 0;
+		for (Slot upgradeSlot : upgradeSlots) {
+			if (upgradeSlot.getItem().getItem() instanceof IUpgradeItem<?> upgradeItem) {
+				columnsTaken += upgradeItem.getInventoryColumnsTaken();
+			}
+		}
+		return columnsTaken == getColumnsTaken();
 	}
 
 	public Optional<UpgradeSlotChangeResult> getErrorUpgradeSlotChangeResult() {
@@ -317,9 +344,11 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 
 	@Override
 	public void initializeContents(int stateId, List<ItemStack> items, ItemStack carried) {
+		// 客户端槽位是按本地 wrapper 建的，服务端整包长度可能更长；按服务端长度 getSlot(i) 越界会让客户端断连。
+		List<ItemStack> localItems = items.size() > getTotalSlotsNumber() ? items.subList(0, getTotalSlotsNumber()) : items;
 		storageWrapper.setPersistent(player.level().isClientSide());
 		isUpdatingFromPacket = true;
-		super.initializeContents(stateId, items, carried);
+		super.initializeContents(stateId, localItems, carried);
 		isUpdatingFromPacket = false;
 		storageWrapper.setPersistent(true);
 		storageWrapper.getInventoryHandler().saveInventory();
@@ -335,16 +364,26 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 	}
 
 	protected boolean isUpgradeSlot(int index) {
-		return index >= getFirstUpgradeSlot() && (index - getFirstUpgradeSlot() < getNumberOfUpgradeSlots());
+		// 以实际存在的槽位为界，而不是 handler 的槽数：升级改变槽位布局时两者会短暂不一致。
+		return index >= getFirstUpgradeSlot() && index < getTotalSlotsNumber();
 	}
 
 	@Override
 	public void clicked(int slotId, int dragType, ContainerInput clickType, Player player) {
+		// 客户端槽位表可能比服务端少（刚换上带面板的升级、页签刷新中）：越界索引会让 getSlot 抛 IOOBE，
+		// 包处理线程一挂这张菜单就再也点不动。越界时整表重建并放弃本次点击。
+		if (slotId >= getTotalSlotsNumber()) {
+			SophisticatedCore.LOGGER.debug("Menu {} out of sync: click on slot {} while only {} local slots exist, resyncing",
+					containerId, slotId, getTotalSlotsNumber());
+			if (player.level().isClientSide()) {
+				refreshAllSlots();
+			}
+			return;
+		}
 		if (clickType == ContainerInput.QUICK_CRAFT) {
 			sophisticatedCore_doClick(slotId, dragType, clickType, player);
 			return;
 		}
-
 		if (isUpgradeSettingsSlot(slotId) && getSlot(slotId) instanceof IFilterSlot && getSlot(slotId).mayPlace(getCarried())) {
 			Slot slot = getSlot(slotId);
 			ItemStack cursorStack = getCarried().copy();
@@ -355,11 +394,6 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 			slot.set(cursorStack);
 			return;
 		} else if (isUpgradeSlot(slotId) && getSlot(slotId) instanceof StorageContainerMenuBase<?>.StorageUpgradeSlot slot) {
-			// 26.4 lets the client preview the click, but the client cannot judge whether an upgrade may be removed
-			// (that check needs the server's storage contents), so the upgrade slots are applied by the server only.
-			if (player.level().isClientSide()) {
-				return;
-			}
 			ItemStack slotStack = slot.getItem();
 			if (slot.mayPlace(getCarried())) {
 				ItemStack carriedStack = getCarried();
@@ -396,7 +430,7 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 				if (clickType == ContainerInput.QUICK_MOVE) {
 					quickMoveStack(player, slotId);
 				} else {
-					setCarried(upgradeItem.getCleanedUpgradeStack(slot.remove(k2)));
+					setCarried(upgradeItem.getCleanedUpgradeStack(slot.takeDisplayed(k2)));
 				}
 				slot.wasEmpty = false; // slot was not empty when this was reached and need to force onTake below to trigger slot position recalculation if slots are refreshed when columns taken changes
 				updateColumnsTaken(-columnsTaken);
@@ -407,24 +441,22 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 			return;
 		}
 
-		int slotListIndex = slotId;
-		if (slotId >= 0 && slotId < getTotalSlotsNumber()) {
+		// 26.4 的 doClick 左键取整堆（clicked.getCount()），超上限堆叠会一次全拿走；这里按物品上限截断。
+		if (clickType == ContainerInput.PICKUP && getCarried().isEmpty() && slotId >= 0 && slotId < getTotalSlotsNumber()) {
 			Slot clickedSlot = getSlot(slotId);
-			int listIndex = slots.indexOf(clickedSlot);
-			if (listIndex >= 0) {
-				slotListIndex = listIndex;
-			}
-		}
-		// 26.4's doClick takes a whole stack on a left click; for stacks above the item limit that turns pick-up into
-		// an all-or-nothing move, so those clicks go through the mod's copy, which keeps the stack-size cap.
-		if (clickType == ContainerInput.PICKUP && slotListIndex >= 0 && slotListIndex < slots.size()) {
-			ItemStack clickedStack = slots.get(slotListIndex).getItem();
-			if (!clickedStack.isEmpty() && clickedStack.getCount() > clickedStack.getMaxStackSize()) {
-				sophisticatedCore_doClick(slotListIndex, dragType, clickType, player);
+			ItemStack clickedStack = clickedSlot.getItem();
+			if (!clickedStack.isEmpty() && clickedStack.getCount() > clickedStack.getMaxStackSize() && clickedSlot.mayPickup(player)) {
+				int maxTake = Math.min(clickedStack.getCount(), clickedStack.getMaxStackSize());
+				int amount = dragType == 0 ? maxTake : (maxTake + 1) / 2;
+				Optional<ItemStack> taken = clickedSlot.tryRemove(amount, Integer.MAX_VALUE, player);
+				taken.ifPresent(stack -> {
+					setCarried(stack);
+					clickedSlot.onTake(player, stack);
+				});
 				return;
 			}
 		}
-		super.clicked(slotListIndex, dragType, clickType, player);
+		super.clicked(slotId, dragType, clickType, player);
 	}
 
 	@Override
@@ -579,7 +611,12 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 
 	public void sort() {
 		if (isClientSide()) {
-			sendToServer(data -> data.putString(ACTION_TAG, "sort"));
+			// “排序方式”和“整理”是两个独立的包，到达顺序没有保证；只发 action 会按上一次的排序方式排。
+			SortBy sortBy = storageWrapper.getSortBy();
+			sendToServer(data -> {
+				data.putString(SORT_BY_TAG, sortBy.getSerializedName());
+				data.putString(ACTION_TAG, "sort");
+			});
 			return;
 		}
 
@@ -607,10 +644,11 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 	}
 
 	public void setSortBy(SortBy sortBy) {
+		// 先落本地再发包：按钮图标和同一帧的 sort() 都读这个值。
+		storageWrapper.setSortBy(sortBy);
 		if (isClientSide()) {
 			sendToServer(data -> data.putString(SORT_BY_TAG, sortBy.getSerializedName()));
 		}
-		storageWrapper.setSortBy(sortBy);
 	}
 
 	public void handlePacket(CompoundTag data) {
@@ -619,13 +657,22 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 			if (upgradeContainers.containsKey(containerId)) {
 				upgradeContainers.get(containerId).handlePacket(data);
 			}
-		} else if (data.contains(OPEN_TAB_ID_TAG)) {
-			setOpenTabId(data.getIntOr(OPEN_TAB_ID_TAG, 0));
-		} else if (data.contains(SORT_BY_TAG)) {
+			return;
+		}
+		// 顺序处理而不是 else-if：一个“整理”包里同时带排序方式和 action，两者都要生效。
+		if (data.contains(SORT_BY_TAG)) {
 			setSortBy(SortBy.fromName(data.getStringOr(SORT_BY_TAG, "")));
-		} else if (data.contains(SEARCH_PHRASE_TAG)) {
+		}
+		if (data.contains(OPEN_TAB_ID_TAG)) {
+			setOpenTabId(data.getIntOr(OPEN_TAB_ID_TAG, 0));
+		}
+		if (data.contains(SEARCH_PHRASE_TAG)) {
 			setSearchPhrase(data.getStringOr(SEARCH_PHRASE_TAG, ""));
-		} else if (data.contains(ACTION_TAG)) {
+		}
+		if (data.contains(UPGRADE_ENABLED_TAG)) {
+			setUpgradeEnabled(data.getIntOr(UPGRADE_SLOT_TAG, 0), data.getBooleanOr(UPGRADE_ENABLED_TAG, false));
+		}
+		if (data.contains(ACTION_TAG)) {
 			String actionName = data.getStringOr(ACTION_TAG, "");
 			switch (actionName) {
 				case "sort" -> sort();
@@ -634,8 +681,6 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 					//noop
 				}
 			}
-		} else if (data.contains(UPGRADE_ENABLED_TAG)) {
-			setUpgradeEnabled(data.getIntOr(UPGRADE_SLOT_TAG, 0), data.getBooleanOr(UPGRADE_ENABLED_TAG, false));
 		}
 	}
 
@@ -925,23 +970,41 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 
 	@Override
 	public void setRemoteSlot(int slotIndex, ItemStack stack) {
+		if (slotIndex < 0) {
+			return;
+		}
 		if (slotIndex < getInventorySlotsSize()) {
-			remoteRealSlots.set(slotIndex, stack.copy());
-		} else {
-			remoteUpgradeSlots.set(slotIndex - getInventorySlotsSize(), stack.copy());
+			if (slotIndex < remoteRealSlots.size()) {
+				remoteRealSlots.set(slotIndex, stack.copy());
+			}
+			return;
+		}
+		// slotIndex 是菜单绝对索引，升级槽要减掉背包段；客户端布局可能晚一拍，越界写入会在包处理线程抛 IOOBE。
+		int upgradeSlotIndex = slotIndex - getInventorySlotsSize();
+		if (upgradeSlotIndex < remoteUpgradeSlots.size()) {
+			remoteUpgradeSlots.set(upgradeSlotIndex, stack.copy());
 		}
 	}
 
 	public void setRemoteSlotNoCopy(int slotIndex, ItemStack stack) {
+		if (slotIndex < 0) {
+			return;
+		}
 		if (slotIndex < getInventorySlotsSize()) {
+			if (slotIndex >= remoteRealSlots.size()) {
+				return;
+			}
 			ItemStack previous = remoteRealSlots.get(slotIndex);
 			remoteRealSlots.set(slotIndex, stack);
 
 			if (isStorageInventorySlot(slotIndex) && (previous.isEmpty() || stack.isEmpty())) {
 				inventorySlotStackChanged = true;
 			}
-		} else {
-			remoteUpgradeSlots.set(slotIndex - getInventorySlotsSize(), stack);
+			return;
+		}
+		int upgradeSlotIndex = slotIndex - getInventorySlotsSize();
+		if (upgradeSlotIndex < remoteUpgradeSlots.size()) {
+			remoteUpgradeSlots.set(upgradeSlotIndex, stack);
 		}
 	}
 
@@ -1464,11 +1527,15 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 
 	@Override
 	public Slot getSlot(int slotId) {
+		// 任何越界（含 -1 / -999 这类“点在外面”的索引）都返回 DummySlot，避免一次越界把整次点击炸掉。
+		if (slotId < 0) {
+			return DummySlot.INSTANCE;
+		}
 		if (slotId >= getInventorySlotsSize()) {
 			int upgradeSlotId = slotId - getInventorySlotsSize();
 			return upgradeSlots.size() > upgradeSlotId ? upgradeSlots.get(upgradeSlotId) : DummySlot.INSTANCE;
 		} else {
-			return realInventorySlots.get(slotId);
+			return slotId < realInventorySlots.size() ? realInventorySlots.get(slotId) : DummySlot.INSTANCE;
 		}
 	}
 
@@ -1698,9 +1765,62 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 		}
 
 		@Override
+		public ItemStack getItem() {
+			// 本地 upgrade handler 槽数可能还没跟上：越界读取会让槽位画不出来、点一下还会把整次交互炸掉。
+			ItemStack localStack = slotIndex < getItemHandler().getSlotCount() ? super.getItem() : ItemStack.EMPTY;
+			// 升级槽内容不在方块实体的同步标签里，客户端可能先收到槽位更新；回退到同步副本，否则刚装上的升级看得见拿不下。
+			if (isClientSide() && localStack.isEmpty() && slotIndex < remoteUpgradeSlots.size()) {
+				return remoteUpgradeSlots.get(slotIndex);
+			}
+			return localStack;
+		}
+
+		@Override
 		public void set(@NotNull ItemStack stack) {
-			super.set(stack);
+			boolean wasEmptyBefore = wasEmpty;
+			if (slotIndex < getItemHandler().getSlotCount()) {
+				super.set(stack);
+			}
+			if (isClientSide() && slotIndex < remoteUpgradeSlots.size()) {
+				remoteUpgradeSlots.set(slotIndex, stack);
+			}
 			wasEmpty = getItem().isEmpty();
+			// 客户端收到服务端纠正（装上/取下没被服务端接受）时，面板要跟着重建，否则页签与槽位表会一直多/少一块。
+			if (isClientSide() && !isUpdatingFromPacket && wasEmptyBefore != wasEmpty) {
+				upgradeSlotsDirty = true;
+			}
+		}
+
+		/**
+		 * 取出玩家看得见的那份升级：本地 handler 可能还是空的（内容只在同步副本里），直接 remove 会取到空。
+		 */
+		public ItemStack takeDisplayed(int amount) {
+			ItemStack displayed = getItem();
+			ItemStack removed = super.remove(amount);
+			if (!removed.isEmpty() || displayed.isEmpty()) {
+				return removed;
+			}
+			int takenCount = Math.min(amount, displayed.getCount());
+			ItemStack taken = displayed.copyWithCount(takenCount);
+			ItemStack remaining = displayed.getCount() > takenCount ? displayed.copyWithCount(displayed.getCount() - takenCount) : ItemStack.EMPTY;
+			if (slotIndex < remoteUpgradeSlots.size()) {
+				remoteUpgradeSlots.set(slotIndex, remaining);
+			}
+			if (slotIndex < getItemHandler().getSlotCount()) {
+				super.set(remaining);
+			}
+			wasEmpty = remaining.isEmpty();
+			return taken;
+		}
+
+		@Override
+		public int getMaxStackSize() {
+			return slotIndex < getItemHandler().getSlotCount() ? super.getMaxStackSize() : 1;
+		}
+
+		@Override
+		public int getMaxStackSize(ItemStack stack) {
+			return slotIndex < getItemHandler().getSlotCount() ? super.getMaxStackSize(stack) : Math.min(1, stack.getMaxStackSize());
 		}
 
 		protected void onUpgradeChanged() {
@@ -1709,7 +1829,12 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 
 		@Override
 		public boolean mayPlace(ItemStack stack) {
-			if (stack.isEmpty() || !getItemHandler().isItemValid(slotIndex, ItemVariant.of(stack), stack.getCount())) {
+			if (stack.isEmpty() || !(stack.getItem() instanceof IUpgradeItem<?>)) {
+				return false;
+			}
+			// 本地确实存在这一格时才去问 handler，否则 handler 越界判 false，靠后的升级槽怎么都装不上升级。
+			boolean slotKnownLocally = slotIndex < getItemHandler().getSlotCount();
+			if (slotKnownLocally && !getItemHandler().isItemValid(slotIndex, ItemVariant.of(stack), stack.getCount())) {
 				return false;
 			}
 			UpgradeSlotChangeResult result;
@@ -1727,12 +1852,15 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 
 		@Override
 		public boolean mayPickup(Player player) {
-			boolean ret = super.mayPickup(player);
-			if (!ret) {
+			if (!super.mayPickup(player) || getItem().isEmpty() || !(getItem().getItem() instanceof IUpgradeItem<?> upgradeItem)) {
+				return false;
+			}
+			// 客户端没有完整存储数据，判不了能否取下；本地不预测，等服务端结果回同步，免得留下幽灵物品。
+			if (player.level().isClientSide()) {
 				return false;
 			}
 
-			UpgradeSlotChangeResult result = ((IUpgradeItem<?>) getItem().getItem()).canRemoveUpgradeFrom(storageWrapper, player.level().isClientSide(), player);
+			UpgradeSlotChangeResult result = upgradeItem.canRemoveUpgradeFrom(storageWrapper, false, player);
 			updateSlotChangeError(result);
 			return result.successful();
 		}

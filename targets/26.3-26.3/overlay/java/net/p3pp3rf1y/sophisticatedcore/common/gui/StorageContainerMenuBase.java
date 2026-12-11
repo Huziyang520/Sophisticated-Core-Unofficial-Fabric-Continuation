@@ -402,15 +402,8 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 			return;
 		}
 
-		int slotListIndex = slotId;
-		if (slotId >= 0 && slotId < getTotalSlotsNumber()) {
-			Slot clickedSlot = getSlot(slotId);
-			int listIndex = slots.indexOf(clickedSlot);
-			if (listIndex >= 0) {
-				slotListIndex = listIndex;
-			}
-		}
-		super.clicked(slotListIndex, dragType, clickType, player);
+		// 原版 26.4 的 doClick 左键取整堆，超上限堆叠会一次全拿走；走自己的 doClick 保留堆叠上限。
+		sophisticatedCore_doClick(slotId, dragType, clickType, player);
 	}
 
 	@Override
