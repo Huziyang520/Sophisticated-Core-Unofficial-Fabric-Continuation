@@ -402,6 +402,22 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 			return;
 		}
 
+		// 堆叠升级让格子能装到上限以上，左键取整堆会一次全拿走；这里按物品自身的上限截断。
+		if (clickType == ContainerInput.PICKUP && getCarried().isEmpty() && slotId >= 0 && slotId < getTotalSlotsNumber()) {
+			Slot clickedSlot = getSlot(slotId);
+			ItemStack clickedStack = clickedSlot.getItem();
+			if (!clickedStack.isEmpty() && clickedStack.getCount() > clickedStack.getMaxStackSize() && clickedSlot.mayPickup(player)) {
+				int maxTake = Math.min(clickedStack.getCount(), clickedStack.getMaxStackSize());
+				int amount = dragType == 0 ? maxTake : (maxTake + 1) / 2;
+				Optional<ItemStack> taken = clickedSlot.tryRemove(amount, Integer.MAX_VALUE, player);
+				taken.ifPresent(stack -> {
+					setCarried(stack);
+					clickedSlot.onTake(player, stack);
+				});
+				return;
+			}
+		}
+
 		int slotListIndex = slotId;
 		if (slotId >= 0 && slotId < getTotalSlotsNumber()) {
 			Slot clickedSlot = getSlot(slotId);
