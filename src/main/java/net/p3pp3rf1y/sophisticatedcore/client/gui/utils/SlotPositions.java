@@ -60,13 +60,14 @@ public final class SlotPositions {
 		set(slot, x(slot), y);
 	}
 
+	/** Falls back to the position the menu gave the slot, which is where slots the screen never moves belong. */
 	public static int x(Slot slot) {
 		Position position = POSITIONS.get(slot);
-		return position == null ? 0 : position.x();
+		return position == null ? slot.x : position.x();
 	}
 
 	public static int y(Slot slot) {
 		Position position = POSITIONS.get(slot);
-		return position == null ? 0 : position.y();
+		return position == null ? slot.y : position.y();
 	}
 }

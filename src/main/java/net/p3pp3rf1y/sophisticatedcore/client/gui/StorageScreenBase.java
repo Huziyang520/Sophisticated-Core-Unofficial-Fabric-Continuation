@@ -2,6 +2,7 @@ package net.p3pp3rf1y.sophisticatedcore.client.gui;
 
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.SlotPositions;
 
+import net.minecraft.client.gui.components.inventory.SlotGroup;
 import net.minecraft.client.gui.components.inventory.SlotWidget;
 
 import net.minecraft.util.CommonColors;
@@ -66,9 +67,13 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	@Nullable
 	protected Slot hoveredSlot;
 	private final Set<Slot> quickCraftSlotSet = new LinkedHashSet<>();
+	private final Map<Slot, SlotWidget> slotWidgets = new IdentityHashMap<>();
+	private boolean slotLayoutDirty;
+
 	@Override
 	public void setSlotPosition(Slot slot, int x, int y) {
 		SlotPositions.set(slot, x, y);
+		slotLayoutDirty = true;
 	}
 
 	public int getSlotX(Slot slot) {
@@ -272,6 +277,8 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		super.init();
 		leftPos = (width - guiWidth) / 2;
 		topPos = (height - guiHeight) / 2;
+		// The base class centres by its own fixed image size, so the slot widgets have to be rebuilt on the mod's origin.
+		updateSlotWidgets();
 		net.p3pp3rf1y.sophisticatedcore.compat.trashslot.TrashSlotCompat.clampToScreen(this, guiHeight);
 		updateInventoryScrollPanel();
 		craftingUIPart.setStorageScreen(this);
@@ -288,6 +295,28 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		addSearchBox();
 
 		initializing = false;
+	}
+
+	@Override
+	protected void updateSlotWidgets() {
+		super.updateSlotWidgets();
+		slotWidgets.clear();
+		for (GuiEventListener child : children()) {
+			if (child instanceof SlotGroup group) {
+				for (SlotWidget widget : group.children()) {
+					slotWidgets.put(widget.slot(), widget);
+				}
+			}
+		}
+		slotLayoutDirty = false;
+	}
+
+	/** 26.4 resolves the hovered slot through the slot widgets, whose coordinates lag behind the mod's own layout. */
+	@Override
+	@Nullable
+	protected SlotWidget getHoveredSlot() {
+		Slot slot = sophisticatedCore_findSlot(GuiHelper.getMouseX(), GuiHelper.getMouseY());
+		return slot == null ? null : slotWidgets.get(slot);
 	}
 
 	protected void addSearchBox() {
@@ -568,6 +597,7 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	protected void extractLabels(GuiGraphicsExtractor guiGraphics) {
 		int mouseX = GuiHelper.getMouseX();
 		int mouseY = GuiHelper.getMouseY();
+		hoveredSlot = null;
 		// The unfolded search box covers the title line, so the title is skipped while it is open.
 		int titleLabelYBefore = titleLabelY;
 		if (searchBox != null && searchBox.isExpanded()) {
@@ -743,12 +773,17 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		int mouseX = GuiHelper.getMouseX();
 		int mouseY = GuiHelper.getMouseY();
 		int playerSlotsStart = getMenu().getInventorySlotsSize() - StorageContainerMenuBase.NUMBER_OF_PLAYER_SLOTS;
+		Matrix3x2fStack poseStack = guiGraphics.pose();
+		poseStack.pushMatrix();
+		// 26.4 renders slots outside the label transform, so the player slots need the screen origin here.
+		poseStack.translate(leftPos, topPos);
 		for (int i = 0; i < StorageContainerMenuBase.NUMBER_OF_PLAYER_SLOTS; ++i) {
 			Slot slot = getMenu().getSlot(playerSlotsStart + i);
 			if (slot.isActive()) {
 				extractSlot(guiGraphics, slot, mouseX, mouseY);
 			}
 		}
+		poseStack.popMatrix();
 	}
 
 	protected void drawSlotBg(GuiGraphicsExtractor guiGraphics, int x, int y, int visibleSlotsCount) {
@@ -902,18 +937,22 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 			}
 		}
 
-		handleQuickMoveAll(mouseX, mouseY, button);
-
+		// 26.4 handles double-click pick-all inside the base screen, except for oversized stacks this screen sends itself.
+		if (handleQuickMoveAll(mouseX, mouseY, button)) {
+			doubleclick = false;
+		}
 		return super.mouseReleased(event);
 	}
 
-	private void handleQuickMoveAll(double mouseX, double mouseY, int button) {
+	private boolean handleQuickMoveAll(double mouseX, double mouseY, int button) {
 		Slot slot = sophisticatedCore_findSlot(mouseX, mouseY);
-		if (doubleclick && !getMenu().getCarried().isEmpty() && slot != null && button == 0 && menu.canTakeItemForPickAll(ItemStack.EMPTY, slot) && ModifierKeys.isShiftDown() && !lastQuickMoved.isEmpty()) {
-			for (Slot slot2 : menu.realInventorySlots) {
-				tryQuickMoveSlot(button, slot, slot2);
-			}
+		if (!doubleclick || getMenu().getCarried().isEmpty() || slot == null || button != 0 || !menu.canTakeItemForPickAll(ItemStack.EMPTY, slot) || !ModifierKeys.isShiftDown() || lastQuickMoved.isEmpty()) {
+			return false;
 		}
+		for (Slot slot2 : menu.realInventorySlots) {
+			tryQuickMoveSlot(button, slot, slot2);
+		}
+		return true;
 	}
 
 	private void tryQuickMoveSlot(int button, Slot slot, Slot slot2) {
@@ -931,12 +970,12 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	}
 
 	@Override
-	protected void slotClicked(SlotWidget slotWidget, int slotNumber, int mouseButton, ContainerInput type) {
-		handleSlotClick(slotWidget.slot(), slotNumber, mouseButton, type);
+	protected void slotClicked(@Nullable SlotWidget slotWidget, int slotNumber, int mouseButton, ContainerInput type) {
+		handleSlotClick(slotWidget == null ? null : slotWidget.slot(), slotNumber, mouseButton, type);
 	}
 
-	private void handleSlotClick(Slot slot, int slotNumber, int mouseButton, ContainerInput type) {
-		if (type == ContainerInput.PICKUP_ALL && !menu.getSlotUpgradeContainer(slot).map(c -> c.allowsPickupAll(slot)).orElse(true)) {
+	private void handleSlotClick(@Nullable Slot slot, int slotNumber, int mouseButton, ContainerInput type) {
+		if (slot != null && type == ContainerInput.PICKUP_ALL && !menu.getSlotUpgradeContainer(slot).map(c -> c.allowsPickupAll(slot)).orElse(true)) {
 			type = ContainerInput.PICKUP;
 		}
 
@@ -1032,28 +1071,12 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-		double mouseX = event.x();
-		double mouseY = event.y();
-		int button = MouseButtons.toLegacy(event.button());
 		for (GuiEventListener child : children()) {
-			if (child.isMouseOver(mouseX, mouseY) && child.mouseDragged(event, dragX, dragY)) {
+			if (child.isMouseOver(event.x(), event.y()) && child.mouseDragged(event, dragX, dragY)) {
 				return true;
 			}
 		}
-		Slot slot = sophisticatedCore_findSlot(mouseX, mouseY);
-		ItemStack itemstack = getMenu().getCarried();
-		if (isQuickCrafting()) {
-			if (slot != null && !itemstack.isEmpty()
-					&& (itemstack.getCount() > quickCraftSlotSet.size() || quickCraftingType == 2)
-					&& StorageContainerMenuBase.canItemQuickReplace(slot, itemstack) && slot.mayPlace(itemstack)
-					&& menu.canDragTo(slot)
-					&& isAllowedSlotCombination(slot, itemstack)) {
-				quickCraftSlotSet.add(slot);
-				recalculateQuickCraftRemaining();
-			}
-			return true;
-		}
-
+		// Quick crafting is tracked by the base screen's own slot widget set.
 		return super.mouseDragged(event, dragX, dragY);
 	}
 
@@ -1230,6 +1253,8 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 			updateDimensionsAndSlotPositions(height);
 			rebuildWidgets();
 			initializing = false;
+		} else if (slotLayoutDirty) {
+			updateSlotWidgets();
 		}
 		settingsTabControl.tick();
 	}
