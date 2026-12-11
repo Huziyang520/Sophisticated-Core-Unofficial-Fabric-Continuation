@@ -27,7 +27,7 @@ public class ClientLevelMixin {
     private Minecraft minecraft;
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void sophisticatedcore$construct(ClientPacketListener clientPacketListener, ClientLevel.ClientLevelData clientLevelData, ResourceKey<Level> resourceKey, Holder<DimensionType> holder, int i, int j, LevelExtractor levelExtractor, boolean bl, long l, int k, CallbackInfo ci) {
+    private void sophisticatedcore$construct(ClientPacketListener clientPacketListener, ClientLevel.ClientLevelData clientLevelData, ResourceKey<Level> resourceKey, Holder<DimensionType> holder, int i, int j, LevelExtractor levelExtractor, int k, CallbackInfo ci) {
         ClientLifecycleEvents.CLIENT_LEVEL_LOAD.invoker().onWorldLoad(minecraft, MixinHelper.cast(this));
     }
 

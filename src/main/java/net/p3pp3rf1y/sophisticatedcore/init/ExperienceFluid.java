@@ -18,15 +18,15 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
 
 /**
- * Experience fluid. Light level and viscosity come from the Fabric fluid attribute handler,
- * and the bucket plus pickup sound are carried by the fluid properties.
+ * Experience fluid. 26.4 keeps the source/flowing pair inside one flowing fluid and carries the bucket
+ * and pickup sound on the fluid properties, so only what differs from vanilla water stays here.
  */
-public abstract class ExperienceFluid extends FlowingFluid {
+public class ExperienceFluid extends FlowingFluid {
 	public static final int LIGHT_LEVEL = 10;
 	public static final int DENSITY = 800;
 	public static final int VISCOSITY = 1500;
 
-	protected ExperienceFluid(Properties properties) {
+	public ExperienceFluid(Properties properties) {
 		super(properties);
 	}
 
@@ -66,7 +66,7 @@ public abstract class ExperienceFluid extends FlowingFluid {
 	}
 
 	private boolean isExperienceFluid(Fluid fluid) {
-		return fluid == ModFluids.XP_STILL.get() || fluid == ModFluids.XP_FLOWING.get();
+		return fluid == ModFluids.XP_STILL.get();
 	}
 
 	@Override
@@ -83,43 +83,5 @@ public abstract class ExperienceFluid extends FlowingFluid {
 	protected BlockState createLegacyBlock(FluidState state) {
 		// No liquid block exists for this fluid, so like the empty fluid it places nothing.
 		return Blocks.AIR.defaultBlockState();
-	}
-
-	public static class Source extends ExperienceFluid {
-		public Source(Properties properties) {
-			super(properties);
-		}
-
-		@Override
-		public int getAmount(FluidState state) {
-			return 8;
-		}
-
-		@Override
-		public boolean isSource(FluidState state) {
-			return true;
-		}
-	}
-
-	public static class Flowing extends ExperienceFluid {
-		public Flowing(Properties properties) {
-			super(properties);
-		}
-
-		@Override
-		protected void createFluidStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Fluid, FluidState> builder) {
-			super.createFluidStateDefinition(builder);
-			builder.add(LEVEL);
-		}
-
-		@Override
-		public int getAmount(FluidState state) {
-			return state.getValue(LEVEL);
-		}
-
-		@Override
-		public boolean isSource(FluidState state) {
-			return false;
-		}
 	}
 }

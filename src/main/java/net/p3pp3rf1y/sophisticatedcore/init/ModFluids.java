@@ -29,8 +29,9 @@ public class ModFluids {
 	public static final TagKey<Fluid> EXPERIENCE_TAG = ConventionalFluidTags.EXPERIENCE;
 	public static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(Registries.FLUID, SophisticatedCore.MOD_ID);
 
-	public static final Supplier<FlowingFluid> XP_STILL = FLUIDS.register("xp_still", () -> new ExperienceFluid.Source(fluidProperties()));
-	public static final Supplier<FlowingFluid> XP_FLOWING = FLUIDS.register("xp_flowing", () -> new ExperienceFluid.Flowing(fluidProperties()));
+	public static final Supplier<FlowingFluid> XP_STILL = FLUIDS.register("xp_still", () -> new ExperienceFluid(fluidProperties()));
+	/** One flowing fluid carries both the source and the flowing states in 26.4, so this stays an alias. */
+	public static final Supplier<FlowingFluid> XP_FLOWING = XP_STILL;
 
 	/** 26.4 carries the bucket and pickup sound on the fluid properties instead of overridable methods. */
 	private static Fluid.Properties fluidProperties() {
@@ -52,7 +53,6 @@ public class ModFluids {
 		ITEMS.register();
 		CREATIVE_MODE_TABS.register();
 		FluidVariantAttributes.register(XP_STILL.get(), ExperienceFluidAttributes.INSTANCE);
-		FluidVariantAttributes.register(XP_FLOWING.get(), ExperienceFluidAttributes.INSTANCE);
 	}
 
 	/**
