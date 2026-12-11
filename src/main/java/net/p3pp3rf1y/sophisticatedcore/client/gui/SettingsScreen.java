@@ -39,10 +39,13 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 	protected int guiHeight;
 	@Nullable
 	protected Slot hoveredSlot;
+	private final java.util.Map<Slot, SlotWidget> slotWidgets = new java.util.IdentityHashMap<>();
+	private boolean slotLayoutDirty;
 
 	@Override
 	public void setSlotPosition(Slot slot, int x, int y) {
 		SlotPositions.set(slot, x, y);
+		slotLayoutDirty = true;
 	}
 
 	public int getSlotX(Slot slot) {
@@ -152,6 +155,8 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 		super.init();
 		leftPos = (width - guiWidth) / 2;
 		topPos = (height - guiHeight) / 2;
+		// The base class centres by its own fixed image size, so the slot widgets have to be rebuilt on the mod's origin.
+		updateSlotWidgets();
 		net.p3pp3rf1y.sophisticatedcore.compat.trashslot.TrashSlotCompat.clampToScreen(this, guiHeight);
 		updateInventoryScrollPanel();
 		settingsTabControl = initializeTabControl();
@@ -162,6 +167,40 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 
 	private TemplatePersistanceControl initializeTemplatePersistanceControl() {
 		return new TemplatePersistanceControl(new Position(leftPos + inventoryLabelX - 29, topPos + inventoryLabelY + 29), getMenu().getTemplatePersistanceContainer());
+	}
+
+	@Override
+	protected void updateSlotWidgets() {
+		super.updateSlotWidgets();
+		slotWidgets.clear();
+		for (GuiEventListener child : children()) {
+			if (child instanceof net.minecraft.client.gui.components.inventory.SlotGroup group) {
+				for (SlotWidget widget : group.children()) {
+					slotWidgets.put(widget.slot(), widget);
+				}
+			}
+		}
+		slotLayoutDirty = false;
+	}
+
+	/** 26.4 resolves the hovered slot through the slot widgets, whose coordinates lag behind the mod's own layout. */
+	@Override
+	@Nullable
+	protected SlotWidget getHoveredSlot() {
+		Slot slot = sophisticatedCore_findSlot(GuiHelper.getMouseX(), GuiHelper.getMouseY());
+		return slot == null ? null : slotWidgets.get(slot);
+	}
+
+	public Slot sophisticatedCore_getHoveredSlot() {
+		return hoveredSlot;
+	}
+
+	@Override
+	protected void containerTick() {
+		super.containerTick();
+		if (slotLayoutDirty) {
+			updateSlotWidgets();
+		}
 	}
 
 	protected abstract StorageSettingsTabControlBase initializeTabControl();
@@ -220,6 +259,7 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 	protected void extractLabels(GuiGraphicsExtractor guiGraphics) {
 		int mouseX = GuiHelper.getMouseX();
 		int mouseY = GuiHelper.getMouseY();
+		hoveredSlot = null;
 		super.extractLabels(guiGraphics);
 		if (inventoryScrollPanel == null) {
 			renderInventorySlots(guiGraphics, mouseX, mouseY, true);
@@ -271,8 +311,8 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 
 	@SuppressWarnings("java:S2589") // slot can actually be null despite being marked non null
 	@Override
-	protected void slotClicked(SlotWidget slotWidget, int slotId, int mouseButton, ContainerInput type) {
-		Slot slot = slotWidget.slot();
+	protected void slotClicked(@Nullable SlotWidget slotWidget, int slotId, int mouseButton, ContainerInput type) {
+		Slot slot = slotWidget == null ? null : slotWidget.slot();
 		//noinspection ConstantConditions
 		if (slot != null) {
 			settingsTabControl.handleSlotClick(slot, mouseButton);
