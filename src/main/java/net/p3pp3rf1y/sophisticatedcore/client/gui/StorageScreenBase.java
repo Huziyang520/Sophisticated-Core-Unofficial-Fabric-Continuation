@@ -125,7 +125,6 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	private boolean initializing = true;
 	private boolean relayoutPending;
 	private boolean upgradeColumnCountSynced;
-	private int lastStorageSlotCount = -1;
 	private int layoutColumnsTaken;
 	private int lastUpgradeSlotCount = -1;
 
@@ -290,7 +289,6 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		// The base class centres by its own fixed image size, so the slot widgets have to be rebuilt on the mod's origin.
 		updateSlotWidgets();
 		upgradeColumnCountSynced = getMenu().isUpgradeColumnCountSynced();
-		lastStorageSlotCount = getMenu().getNumberOfStorageInventorySlots();
 		net.p3pp3rf1y.sophisticatedcore.compat.trashslot.TrashSlotCompat.clampToScreen(this, guiHeight);
 		updateInventoryScrollPanel();
 		craftingUIPart.setStorageScreen(this);
@@ -1309,7 +1307,6 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 			menu.refreshAllSlots();
 			relayoutPending = true;
 		}
-		lastStorageSlotCount = storageSlots;
 		int upgradeSlots = menu.getNumberOfUpgradeSlots();
 		if (upgradeSlots != lastUpgradeSlotCount) {
 			lastUpgradeSlotCount = upgradeSlots;
