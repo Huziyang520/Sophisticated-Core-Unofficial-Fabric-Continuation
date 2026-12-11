@@ -124,6 +124,7 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	private int visibleSlotsCount;
 	private boolean initializing = true;
 	private boolean relayoutPending;
+	private boolean upgradeColumnCountSynced;
 
 	public static void setCraftingUIPart(ICraftingUIPart part) {
 		craftingUIPart = part;
@@ -158,7 +159,9 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	}
 
 	private void updateDimensionsAndSlotPositions(int height) {
-		int displayableNumberOfRows = Math.min((height - HEIGHT_WITHOUT_STORAGE_SLOTS) / 18, getMenu().getNumberOfRows());
+		int totalRows = getMenu().getNumberOfRows();
+		// 矮窗口兜底：行数被算成 0 时滚动面板高度也是 0，所有槽位都会被摆到屏幕外，界面看起来一格都没有。
+		int displayableNumberOfRows = totalRows <= 0 ? 0 : Math.min(Math.max(1, (height - HEIGHT_WITHOUT_STORAGE_SLOTS) / 18), totalRows);
 		int newImageHeight = HEIGHT_WITHOUT_STORAGE_SLOTS + getStorageInventoryHeight(displayableNumberOfRows);
 		storageBackgroundProperties = (getMenu().getNumberOfStorageInventorySlots() + getMenu().getColumnsTaken() * getMenu().getNumberOfRows()) <= 81 ? StorageBackgroundProperties.REGULAR_9_SLOT : StorageBackgroundProperties.REGULAR_12_SLOT;
 
@@ -279,6 +282,7 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 		topPos = (height - guiHeight) / 2;
 		// The base class centres by its own fixed image size, so the slot widgets have to be rebuilt on the mod's origin.
 		updateSlotWidgets();
+		upgradeColumnCountSynced = getMenu().isUpgradeColumnCountSynced();
 		net.p3pp3rf1y.sophisticatedcore.compat.trashslot.TrashSlotCompat.clampToScreen(this, guiHeight);
 		updateInventoryScrollPanel();
 		craftingUIPart.setStorageScreen(this);
@@ -412,12 +416,14 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	}
 
 	public int getSlotsOnLine() {
-		return storageBackgroundProperties.getSlotsOnLine() - getMenu().getColumnsTaken();
+		// 升级占用的列多于背景列数时不能让这个值变成 0/负数，否则槽位布局会除零，整片格子消失。
+		return Math.max(1, storageBackgroundProperties.getSlotsOnLine() - getMenu().getColumnsTaken());
 	}
 
 	private void initUpgradeInventoryParts() {
 		inventoryParts.clear();
-		if (getMenu().getColumnsTaken() == 0) {
+		// 列数没同步好之前不能按它摆升级面板：此时面板宽度还是旧值，液位条会压在存储格和标题上。
+		if (getMenu().getColumnsTaken() == 0 || !getMenu().isUpgradeColumnCountSynced()) {
 			return;
 		}
 
@@ -1274,6 +1280,17 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	@Override
 	protected void containerTick() {
 		super.containerTick();
+		// 升级占用列数同步状态一变（储罐/电池这类带面板的升级刚装上、刚卸下），整套布局要按新值重算一次。
+		boolean columnsSynced = menu.isUpgradeColumnCountSynced();
+		if (columnsSynced != upgradeColumnCountSynced) {
+			upgradeColumnCountSynced = columnsSynced;
+			relayoutPending = true;
+		}
+		// 服务端纠正过升级槽（装上/取下没被接受）时，升级面板要按新槽位表重建。
+		if (menu.consumeUpgradeSlotsDirty()) {
+			menu.refreshUpgradeControl();
+			relayoutPending = true;
+		}
 		boolean settingsChanged = menu.detectSettingsChangeAndReload();
 		if (settingsChanged || relayoutPending) {
 			relayoutPending = false;

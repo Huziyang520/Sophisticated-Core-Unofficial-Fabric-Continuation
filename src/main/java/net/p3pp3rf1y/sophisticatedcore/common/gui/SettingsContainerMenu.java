@@ -225,9 +225,18 @@ public abstract class SettingsContainerMenu<S extends IStorageWrapper> extends A
 		super.setSynchronizer(synchronizer);
 	}
 
+	/**
+	 * 客户端菜单按本地 wrapper 建槽位，服务端整包长度可能更长；按服务端长度 getSlot(i) 越界会让客户端断连。
+	 */
+	@Override
+	public void initializeContents(int stateId, List<ItemStack> items, ItemStack carried) {
+		List<ItemStack> localItems = items.size() > ghostSlots.size() ? items.subList(0, ghostSlots.size()) : items;
+		super.initializeContents(stateId, localItems, carried);
+	}
+
 	@Override
 	public Slot getSlot(int slotId) {
-		return ghostSlots.get(slotId);
+		return slotId >= 0 && slotId < ghostSlots.size() ? ghostSlots.get(slotId) : DummySlot.INSTANCE;
 	}
 
 	public void onMemorizedStackAdded(int slotNumber) {
