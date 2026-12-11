@@ -436,6 +436,13 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 				updateColumnsTaken(-columnsTaken);
 				slot.onTake(player, getCarried());
 			}
+			// 客户端可能已经本地预测过这次点击；服务端没按它执行时把槽位和光标回推一次，免得留下幽灵物品。
+			if (!player.level().isClientSide()) {
+				forceSyncSlot(slot);
+				if (synchronizer != null) {
+					synchronizer.sendCarriedChange(this, getCarried().copy());
+				}
+			}
 			return;
 		} else if (isOverflowLogicSlotAndAction(slotId, clickType) && handleOverflow(slotId, clickType, dragType, player)) {
 			return;
