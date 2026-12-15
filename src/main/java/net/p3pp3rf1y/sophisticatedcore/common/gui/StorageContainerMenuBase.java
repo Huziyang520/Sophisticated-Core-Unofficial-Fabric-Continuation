@@ -459,6 +459,10 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 				return;
 			}
 		}
+		if (clickType == ContainerInput.SWAP) {
+			sophisticatedCore_doClick(slotId, dragType, clickType, player);
+			return;
+		}
 		super.clicked(slotId, dragType, clickType, player);
 	}
 
@@ -721,13 +725,14 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 
 			if (upgradeContainer.isPresent()) {
 				upgradeContainer.ifPresent(c -> c.onTakeFromSlot(slot, player, slotStack));
-			} else {
-				slot.onTake(player, slotStack);
+				// 升级设置槽（合成格 / 成品槽 / 其它升级页）：返回实际搬走的堆叠，
+				// 原版 doClick 的 QUICK_MOVE 循环才会继续调用，Shift+左键才能一次合到底。
+				return itemstack;
 			}
+			// 普通槽（存储 / 玩家物品栏 / 升级物品槽）：返回空堆叠，循环只跑一次 = 只搬一组。
+			slot.onTake(player, slotStack);
 		}
 
-		// 26.3 vanilla doClick keeps calling quickMoveStack while it returns a non-empty same-item stack;
-		// returning EMPTY makes one Shift+click move exactly one stack instead of draining the slot.
 		return ItemStack.EMPTY;
 	}
 
@@ -815,7 +820,7 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 	}
 
 	private boolean mergeStackToStorage(Slot slot, ItemStack slotStack) {
-		ItemStack remaining = mergeItemStack(slotStack, 0, getNumberOfStorageInventorySlots(), false, false, true);
+		ItemStack remaining = mergeItemStack(slotStack, 0, getNumberOfStorageInventorySlots(), false, true, true);
 		if (remaining.getCount() != slotStack.getCount()) {
 			slot.set(remaining);
 			return true;
@@ -1225,13 +1230,13 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 			if (!itemstack4.isEmpty() || !slotStack.isEmpty()) {
 				if (itemstack4.isEmpty()) {
 					if (slot2.mayPickup(player)) {
-						if (slotStack.getCount() <= slotStack.getMaxStackSize()) {
+						if (slotStack.getCount() <= slotStack.getItem().getDefaultMaxStackSize()) {
 							inventory.setItem(dragType, slotStack);
 							onSwapCraft(slot2, slotStack.getCount());
 							slot2.set(ItemStack.EMPTY);
 							slot2.onTake(player, slotStack);
 						} else {
-							inventory.setItem(dragType, slotStack.split(slotStack.getMaxStackSize()));
+							inventory.setItem(dragType, slotStack.split(slotStack.getItem().getDefaultMaxStackSize()));
 							slot2.setChanged();
 						}
 					}
@@ -1245,7 +1250,7 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 							inventory.setItem(dragType, ItemStack.EMPTY);
 						}
 					}
-				} else if (slotStack.getCount() <= slotStack.getMaxStackSize() && slot2.mayPickup(player) && slot2.mayPlace(itemstack4)) {
+				} else if (slotStack.getCount() <= slotStack.getItem().getDefaultMaxStackSize() && slot2.mayPickup(player) && slot2.mayPlace(itemstack4)) {
 					int i2 = slot2.getMaxStackSize(itemstack4);
 					if (itemstack4.getCount() > i2) {
 						slot2.set(itemstack4.split(i2));
@@ -1359,7 +1364,7 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 
 		ItemStack result = sourceStack.copy();
 
-		int toTransfer = transferMaxStackSizeFromSource ? Math.min(result.getMaxStackSize(), result.getCount()) : result.getCount();
+		int toTransfer = transferMaxStackSizeFromSource ? Math.min(result.getItem().getDefaultMaxStackSize(), result.getCount()) : result.getCount();
 		if (runOverflowLogic || result.isStackable() || getSlot(startIndex).getMaxStackSize() > 64) {
 			while (toTransfer > 0) {
 				if (reverseDirection) {
@@ -1422,9 +1427,10 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 					}
 					ItemStack destStack = slot.getItem();
 					if (destStack.isEmpty()) {
-						slot.set(result.split(slot.getMaxStackSize()));
+						// 按本次可搬量切，不按槽位容量切；切完就停，只填这一个槽。
+						slot.set(result.split(toTransfer));
 						slot.setChanged();
-						toTransfer = result.getCount();
+						toTransfer = 0;
 					}
 				}
 			}
