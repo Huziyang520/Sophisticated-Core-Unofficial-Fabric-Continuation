@@ -61,8 +61,8 @@ base {
     archivesName = "${mod_id}"
 }
 
-// Jar name follows <mod_id>-<mod_version>-<loader>-<mc>.jar; project.version stays the maven/CI version.
-ext.jarFileVersion = "${project.mod_version}-fabric-${project.minecraft_version}"
+// Jar name follows <mod_id>-<mod_version>-<loader>-<mc range>.jar; project.version stays the maven/CI version.
+ext.jarFileVersion = "${project.mod_version}-fabric-${project.minecraft_version_slug}"
 tasks.withType(Jar).configureEach {
     archiveVersion = project.jarFileVersion
 }
@@ -249,7 +249,7 @@ processResources {
             mod_credits         : project.mod_credits,
             mod_description     : project.mod_description,
             mod_display_url     : project.mod_display_url,
-            minecraft_version   : project.minecraft_version,
+            minecraft_version   : project.minecraft_version_range,
             loader_version      : project.loader_version,
             fabric_version      : project.fabric_version,
             forge_config_version: project.forge_config_api_port_version,
