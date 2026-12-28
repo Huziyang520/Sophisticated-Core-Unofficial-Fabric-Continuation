@@ -1334,6 +1334,10 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 				updateInventoryScrollPanel();
 				initUpgradeInventoryParts();
 				addUpgradeSwitches();
+				if (settingsTabControl != null) {
+					removeWidget(settingsTabControl);
+				}
+				initUpgradeSettingsControl();
 			}
 			initializing = false;
 			// 这次重排已经吸收了当前设置：把可能被置起的标记排空，避免下一帧又整屏重建一次（连续两帧重建就是闪烁）。
