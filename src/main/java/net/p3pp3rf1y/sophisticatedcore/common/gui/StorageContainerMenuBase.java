@@ -1558,7 +1558,12 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 	@Override
 	public void setItem(int slotId, int stateId, ItemStack stack) {
 		if (getTotalSlotsNumber() > slotId) {
+			if (slotId >= getInventorySlotsSize()) {
+				SophisticatedCore.LOGGER.info("[smithdbg] setItem upgrade slot {} stack={}", slotId, stack);
+			}
 			super.setItem(slotId, stateId, stack);
+		} else {
+			SophisticatedCore.LOGGER.info("[smithdbg] setItem dropped slotId={} stack={}", slotId, stack);
 		}
 	}
 
@@ -1637,6 +1642,9 @@ public abstract class StorageContainerMenuBase<S extends IStorageWrapper> extend
 					inventorySlotStackChanged = true;
 				}
 				if (synchronizer != null) {
+					if (slotIndex + slotIndexOffset >= getFirstUpgradeSlot()) {
+						SophisticatedCore.LOGGER.info("[smithdbg] send upgrade slot {} stack={}", slotIndex + slotIndexOffset, stackCopy);
+					}
 					synchronizer.sendSlotChange(this, slotIndex + slotIndexOffset, stackCopy);
 				}
 			}
