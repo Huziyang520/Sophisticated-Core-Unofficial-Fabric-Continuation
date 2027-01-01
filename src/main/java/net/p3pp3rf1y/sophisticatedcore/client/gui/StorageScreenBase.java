@@ -1106,6 +1106,10 @@ public abstract class StorageScreenBase<S extends StorageContainerMenuBase<?>> e
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
 		for (GuiEventListener child : children()) {
+			// 26.4 slot widgets report a drag as handled, which would keep super from collecting quick-craft slots.
+			if (child instanceof SlotGroup || child instanceof SlotWidget) {
+				continue;
+			}
 			if (child.isMouseOver(event.x(), event.y()) && child.mouseDragged(event, dragX, dragY)) {
 				return true;
 			}

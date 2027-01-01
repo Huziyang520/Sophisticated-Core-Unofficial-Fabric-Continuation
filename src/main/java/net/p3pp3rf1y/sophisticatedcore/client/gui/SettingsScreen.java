@@ -2,6 +2,7 @@ package net.p3pp3rf1y.sophisticatedcore.client.gui;
 
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.SlotPositions;
 
+import net.minecraft.client.gui.components.inventory.SlotGroup;
 import net.minecraft.client.gui.components.inventory.SlotWidget;
 
 import com.mojang.datafixers.util.Pair;
@@ -343,6 +344,10 @@ public abstract class SettingsScreen extends AbstractContainerScreen<SettingsCon
 			settingsTabControl.handleSlotClick(slot, button);
 		}
 		for (GuiEventListener child : children()) {
+			// 26.4 slot widgets report a drag as handled, which would keep super from collecting quick-craft slots.
+			if (child instanceof SlotGroup || child instanceof SlotWidget) {
+				continue;
+			}
 			if (child.isMouseOver(mouseX, mouseY) && child.mouseDragged(event, dragX, dragY)) {
 				return true;
 			}
